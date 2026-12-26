@@ -75,7 +75,7 @@
     <article class="card" id="profileBox"></article><div id="posts"></div>
   </section>
 
-  <section class="view" data-view="reciters"><h1>القرّاء</h1><p class="muted">عدد مرات الاستماع محسوب داخل زاد على هذا الجهاز ويبدأ من 0.</p><div class="toolbar"><select id="surahAudioSel"></select></div><div id="reciterList" class="list"></div></section>
+  <section class="view" data-view="reciters"><h1>القرّاء</h1><p class="muted">أبرز القرّاء: اختر السورة، شغّلها أو حمّلها لتعمل دون اتصال. عدد مرات الاستماع محسوب داخل زاد على هذا الجهاز ويبدأ من 0.</p><div class="toolbar"><select id="surahAudioSel"></select></div><div id="reciterList" class="list"></div></section>
   <section class="view" data-view="khatma"><h1>ختمة القرآن</h1><article class="card"><label>مدة الختمة <select id="khatmaDays"><option>30</option><option selected>60</option><option>90</option></select></label><p id="khatmaText"></p><div class="progress"><i id="khatmaBar"></i></div><button id="khatmaDone">أتممت ورد اليوم</button> <button id="khatmaReset">بدء ختمة جديدة</button></article></section>
   <section class="view" data-view="friday"><h1>يوم الجمعة</h1><div id="fridayTasks" class="list"></div></section>
   <section class="view" data-view="lessons"><h1>الدروس والحديث</h1><div id="lessonsBox"></div><h2>أجمل القصص</h2><div id="storiesBox"></div></section>
@@ -88,7 +88,7 @@
     <label><input type="checkbox" id="notifyToggle" checked> تنبيهات التطبيق</label>
     <label><input type="checkbox" id="userNotifyToggle" checked> تنبيهات المجتمع والرسائل</label>
     <h2>السور الصوتية المحفوظة</h2><p id="downloadsSummary" class="muted"></p><div id="downloadsList" class="list"></div><button id="deleteAllAudio" class="danger hidden">حذف كل السور المحفوظة</button>
-    <p>الإصدار المستقل: <b>1.3</b></p><button id="shareBtn">مشاركة زاد</button><button id="deleteDataBtn" class="danger">حذف بياناتي من هذا الجهاز</button>
+    <p>الإصدار المستقل: <b>1.4</b></p><button id="shareBtn">مشاركة زاد</button><button id="deleteDataBtn" class="danger">حذف بياناتي من هذا الجهاز</button>
     <h2>ألوان درجات الحديث</h2><p><span class="grade sahih">صحيح</span> <span class="grade hasan">حسن</span> <span class="grade disputed">مختلف في درجته</span> <span class="grade weak">ضعيف لا يُعرض</span></p>
   </article></section>
   <section class="view" data-view="about"><h1>ما معنى زاد؟</h1><article class="card"><p>قال الله تعالى: ﴿وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَىٰ﴾ <button class="source-dot" data-source="zad">◉</button></p><p>زاد رفيق يومي للقرآن والصلاة والذكر، بمصادر موثوقة بجانب كل ذكر وحديث.</p></article></section>
@@ -101,5 +101,6 @@
 <div id="toast" class="toast hidden" role="status"></div>
 <audio id="audio" preload="none"></audio>
 <script src="quran-data.js"></script>
+<script src="community-config.js"></script>
 <script src="app.js"></script>
 </body></html>
