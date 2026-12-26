@@ -38,3 +38,14 @@ body.focus-mode [data-view="adhkar"] .dhikr-text,body.focus-mode .ayahs{font-siz
 .breath-circle.in{transform:scale(1.18)}
 .alert-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #e2cfb6}
 @media(max-width:430px){.friday-grid{grid-template-columns:1fr 1fr}.friday-grid .list-item{font-size:14px;padding:9px}.bottom-nav{grid-template-columns:1fr 1fr 82px 1fr 1fr}}
+
+/* build 1.6 merge: the fixed bottom bar (with its raised centre button) must never sit over content,
+   and the centre label must not be painted inside the button. */
+body{padding-bottom:calc(118px + env(safe-area-inset-bottom))}
+.bottom-nav{background:#fffaf2}
+body.dark .bottom-nav{background:#2a1b11}
+.bottom-nav .home-circle{overflow:hidden}
+/* centre button: logo plus section name both fit inside the circle, so nothing is painted over the page */
+.bottom-nav .home-circle{padding-bottom:6px}
+.bottom-nav .home-circle img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+#centreLabel{display:block;font-size:9px;line-height:1.1;text-align:center;max-width:100%;padding:0 3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
