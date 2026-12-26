@@ -128,7 +128,6 @@ document.addEventListener("click",e=>{if(e.target.id==="adhkarRestart"){adhkarIn
 /* Istighfar */
 function renderIstighfar(){$("#istighfarTotal").textContent=store.get("istighfarTotal",0);$("#istighfarToday").textContent=store.get("istighfarToday_"+today(),0)}
 $("#istighfarBtn").onclick=()=>{let total=store.get("istighfarTotal",0)+1,day=store.get("istighfarToday_"+today(),0)+1;store.set("istighfarTotal",total);store.set("istighfarToday_"+today(),day);if(navigator.vibrate)navigator.vibrate(18);if(total%1000===0)$("#istighfarMsg").textContent=`بلغت ${total} استغفار. قال النبي صلى الله عليه وسلم: «طوبى لمن وجد في صحيفته استغفارًا كثيرًا» — ابن ماجه 3818، صحيح.`;renderIstighfar();renderWorship()};
-let resetArmed=false;$("#istighfarReset").onclick=()=>{if(!resetArmed){resetArmed=true;toast("اضغط مرة أخرى لتأكيد تصفير المجموع الدائم");setTimeout(()=>resetArmed=false,4000);return}store.set("istighfarTotal",0);store.set("istighfarToday_"+today(),0);resetArmed=false;renderIstighfar();renderWorship();toast("تم التصفير")};
 /* Community + Supabase Auth (REST, no SDK, no secrets in app).
    Only the public anon key belongs in community-config.js; RLS in
    community-backend.sql is the real guard. Empty config = honest local-only:

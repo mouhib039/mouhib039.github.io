@@ -49,3 +49,74 @@ body.dark .bottom-nav{background:#2a1b11}
 .bottom-nav .home-circle{padding-bottom:12px}
 .bottom-nav .home-circle img{width:44px;height:44px;border-radius:50%;object-fit:cover}
 #centreLabel{display:block;font-size:9px;line-height:1.1;text-align:center;max-width:100%;padding:0 3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* ===== build 1.7 — design pass: spacing, type scale, hierarchy, contrast, touch targets =====
+   Visual only. No section, feature, text or order is changed here. */
+:root{
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;
+  --fs-xs:13px;--fs-sm:14px;--fs-md:16px;--fs-lg:18px;--fs-h2:20px;--fs-h1:26px;
+  --lh-body:1.65;--lh-tight:1.3;
+}
+
+/* 1. one type scale, nothing under 13px, no cramped leading */
+body{font-size:var(--fs-md);line-height:var(--lh-body)}
+h1{font-size:var(--fs-h1);line-height:var(--lh-tight);margin:var(--sp-2) 0 var(--sp-3)}
+h2{font-size:var(--fs-h2);line-height:var(--lh-tight);margin:0 0 var(--sp-2)}
+h3{font-size:var(--fs-lg);line-height:1.35;margin:0 0 var(--sp-2)}
+p{margin:var(--sp-2) 0}
+small,.muted{font-size:var(--fs-xs);line-height:1.55}
+.brand span{font-size:var(--fs-sm)}
+.eyebrow{font-size:var(--fs-xs);line-height:1.4;color:#4f5c3b}
+body.dark .eyebrow{color:#c2d0a8}
+.hero-note{font-size:var(--fs-xs);line-height:1.55;color:#5b3a1c}
+.worship-grid button{font-size:var(--fs-xs);line-height:1.25}
+.sections-grid button{font-size:var(--fs-sm);line-height:1.25}
+.bottom-nav button{font-size:var(--fs-xs);line-height:1.2}
+#centreLabel{font-size:11px;line-height:1.15;color:#f7efe4}
+body.dark #centreLabel{color:#f3e7d7}
+.list-item small{font-size:var(--fs-xs)}
+.time{line-height:1.45}
+.ayahs{line-height:2.1}
+
+/* 2. spacing scale and one vertical rhythm */
+main{padding:var(--sp-4)}
+.card{padding:var(--sp-4);margin:var(--sp-3) 0}
+.card.prayer-hero{padding-bottom:150px}
+.toolbar{gap:var(--sp-2);margin:var(--sp-3) 0}
+.section-title{margin:var(--sp-5) var(--sp-1) var(--sp-2)}
+.list,.times,.chips,.chat{gap:var(--sp-2)}
+.total-row{gap:var(--sp-3)}
+.opening p{margin:var(--sp-2) var(--sp-5)}
+
+/* 3. hierarchy: one obvious primary action, quieter secondaries */
+.toolbar > button:first-of-type{background:#6b4423;color:#fff8ee;border-color:#5a3819;font-weight:700}
+body.dark .toolbar > button:first-of-type{background:#a97a45;color:#1d130d;border-color:#c9a87c}
+.toolbar > button:not(:first-of-type){background:transparent}
+body.dark .toolbar > button:not(:first-of-type){background:#332116}
+.card > button:only-of-type:not(.count-circle):not(.danger):not(.danger-link):not(.source-dot):not(.bookmark){background:#6b4423;color:#fff8ee;border-color:#5a3819;font-weight:700}
+body.dark .card > button:only-of-type:not(.count-circle):not(.danger):not(.danger-link):not(.source-dot):not(.bookmark){background:#a97a45;color:#1d130d;border-color:#c9a87c}
+
+/* 4. contrast: weak text lifted, identity colours kept */
+.grade.disputed{background:#96480a}
+.grade{line-height:1.5}
+.count-circle{display:block;margin:var(--sp-3) auto;line-height:1.45}
+[data-view="adhkar"] .count-circle{font-size:24px}
+.total-row span{color:#3a2515}
+body.dark .total-row span{color:#f3e7d7}
+.status{color:#6d3315}
+
+/* 5. touch targets at least 44px, visuals unchanged where they are small on purpose */
+button,select,input,textarea{min-height:44px}
+button{min-width:44px}
+.source-dot{position:relative;min-width:30px;min-height:30px}
+.source-dot::after{content:"";position:absolute;inset:-7px;border-radius:50%}
+.home-dots button{position:relative;min-width:14px;min-height:14px}
+.home-dots button::after{content:"";position:absolute;inset:-15px}
+.bookmark{position:relative;min-width:44px;min-height:44px}
+.bookmark::after{content:"";position:absolute;inset:-4px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;min-width:0;accent-color:#6b4423}
+label:has(input[type=checkbox]){min-height:44px;display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.worship-grid small{font-size:var(--fs-xs)}
+.centre-hint{position:static;left:auto;right:auto;bottom:auto;font-size:var(--fs-xs);line-height:1.5;margin:4px auto 0;padding:0 16px}
+.bottom-nav .home-circle.counting{background:radial-gradient(circle at 35% 30%,#7a5330,#4a2c15)}
+.counting #centreLabel{color:#f7efe4}
