@@ -1,4 +1,4 @@
--- ZAD community backend 1.5 (Supabase free tier) — Auth + strict RLS.
+-- ZAD community backend 1.6 (Supabase free tier) — Auth + strict RLS.
 -- Mourad: run this whole file once in Supabase > SQL Editor > Run.
 -- Safe to re-run (idempotent migration from the 1.4 device_id schema).
 -- NEVER put the service_role key or the database password in the app.
@@ -10,7 +10,7 @@ create extension if not exists pgcrypto;
 create table if not exists public.zad_profiles(
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default 'مستخدم زاد' check(char_length(display_name) between 1 and 60),
-  avatar_kind text not null default 'man' check(avatar_kind in ('man','woman')),
+  avatar_kind text not null default '' check(avatar_kind in ('','man','woman')),
   is_admin boolean not null default false,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now());
@@ -24,10 +24,18 @@ create table if not exists public.zad_posts(
   status text not null default 'visible' check(status in ('visible','hidden')),
   device_id text, -- legacy 1.4 column, never trusted for ownership
   created_at timestamptz not null default now());
+-- 1.6: avatar is chosen by the user, never assumed (allow empty)
+alter table public.zad_profiles alter column avatar_kind set default '';
+do $$ begin
+  alter table public.zad_profiles drop constraint if exists zad_profiles_avatar_kind_check;
+  alter table public.zad_profiles add constraint zad_profiles_avatar_kind_check
+    check(avatar_kind in ('','man','woman'));
+exception when others then null; end $$;
 alter table public.zad_posts add column if not exists user_id uuid references auth.users(id) on delete cascade;
 alter table public.zad_posts add column if not exists title text;
 alter table public.zad_posts add column if not exists status text not null default 'visible';
 alter table public.zad_posts add column if not exists device_id text;
+alter table public.zad_posts add column if not exists image_url text check(image_url is null or char_length(image_url)<=600);
 
 create table if not exists public.zad_comments(
   id uuid primary key default gen_random_uuid(),
@@ -263,5 +271,23 @@ grant update(status) on public.zad_reports to authenticated;
 --  where id=(select id from auth.users where email='REPLACE-WITH-MOURAD-EMAIL');
 -- Admins see open reports in the app, can hide/show any post or comment,
 -- and can delete any content. Legacy 1.4 rows (user_id null) are read-only
--- for everyone except an admin. Post images are NOT enabled yet: they need a
--- Supabase Storage bucket + its own policies (do not add a public-write bucket).
+-- for everyone except an admin.
+
+-- ---------- post images (1.6): public-read bucket, owner-only write ----------
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('zad-post-images','zad-post-images',true,5242880,array['image/jpeg','image/png','image/webp'])
+on conflict(id) do update set public=true,file_size_limit=5242880,
+  allowed_mime_types=array['image/jpeg','image/png','image/webp'];
+drop policy if exists zad_post_images_read on storage.objects;
+drop policy if exists zad_post_images_insert on storage.objects;
+drop policy if exists zad_post_images_delete on storage.objects;
+create policy zad_post_images_read on storage.objects
+  for select using(bucket_id='zad-post-images');
+create policy zad_post_images_insert on storage.objects
+  for insert to authenticated
+  with check(bucket_id='zad-post-images'
+    and (storage.foldername(name))[1]=auth.uid()::text);
+create policy zad_post_images_delete on storage.objects
+  for delete to authenticated
+  using(bucket_id='zad-post-images'
+    and ((storage.foldername(name))[1]=auth.uid()::text or public.zad_is_admin()));

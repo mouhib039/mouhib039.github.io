@@ -1,0 +1,40 @@
+/* ZAD 1.6 — preserves 1.5 brown identity/design */
+.home-pager{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;gap:0;margin:0 -2px}
+.home-pager::-webkit-scrollbar{display:none}
+.home-panel{flex:0 0 100%;scroll-snap-align:start;padding:0 2px;min-width:0}
+.home-dots{display:flex;justify-content:center;gap:8px;padding:10px 0 2px}
+.home-dots button{width:12px;height:12px;min-height:12px;border-radius:50%;padding:0;background:#d8c3a5}
+.home-dots button.active{background:#6b4423;transform:scale(1.25)}
+.home-community-cta,.lessons-cta{width:100%;text-align:start;display:grid;gap:4px}
+.home-community-cta strong,.lessons-cta strong{font-size:22px}
+.community-large{border-width:2px}
+.drawer-qr{border-top:1px solid #e2cfb6;padding-top:14px;display:grid;gap:8px;justify-items:center;text-align:center}
+#qrBox{background:#fff;padding:8px;border-radius:12px;line-height:0}
+#qrBox img{width:150px;height:150px;image-rendering:pixelated}
+.bottom-nav .home-circle{width:75px;height:84px;border-radius:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transform:translateY(-18px);color:#fff;font-size:11px;font-weight:800}
+.bottom-nav .home-circle img{width:42px;height:42px;border-radius:50%}
+.bottom-nav .home-circle.counting{background:radial-gradient(circle at 35% 30%,#a97a45,#5d3a1e)}
+.centre-hint{position:fixed;bottom:86px;left:0;right:0;text-align:center;font-size:11px;color:#7a5c42;margin:0;pointer-events:none;z-index:29}
+body.dark .centre-hint{color:#cbb59b}
+.exit-hint{position:fixed;z-index:90;bottom:112px;left:50%;transform:translateX(-50%);background:#3b2416;color:#fff;padding:12px 18px;border-radius:99px;box-shadow:0 8px 25px rgba(0,0,0,.3);white-space:nowrap}
+.mushaf-bar input{width:82px}
+.mushaf-nav{justify-content:space-between;align-items:center}
+.reader.mushaf .ayahs{background:#fffaf2;border:1px solid #e6d2b5;border-radius:18px;padding:18px;min-height:55dvh}
+body.dark .reader.mushaf .ayahs{background:#2a1b11}
+.surah-heading{text-align:center;font-size:22px;color:#6b4423;border:1px solid #c9a87c;border-radius:14px;padding:8px;margin:14px 0}
+body.focus-mode main{max-width:900px}
+body.focus-mode .topbar,body.focus-mode .bottom-nav,body.focus-mode .centre-hint{display:none}
+body.focus-mode{padding-bottom:16px}
+body.focus-mode [data-view="adhkar"] .dhikr-text,body.focus-mode .ayahs{font-size:30px!important;line-height:2.15!important;max-height:none!important}
+.focus-exit{position:sticky;top:8px;z-index:60}
+.friday-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.friday-grid .list-item{min-height:74px}
+.points-breakdown{display:grid;gap:6px;margin-top:10px}
+.points-breakdown div{display:flex;justify-content:space-between;border-bottom:1px dashed #e2cfb6;padding:4px 0}
+.reciter-initial{width:48px;height:48px;border-radius:50%;display:inline-grid;place-items:center;background:#6b4423;color:#fff;font-weight:800;flex:0 0 auto}
+.knowledge-grid{display:grid;gap:10px}
+.nafas-tools{display:grid;gap:10px}
+.breath-circle{width:150px;height:150px;border-radius:50%;margin:12px auto;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#a97a45,#5d3a1e);color:#fff;font-size:22px;font-weight:800;transition:transform 4s ease-in-out}
+.breath-circle.in{transform:scale(1.18)}
+.alert-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px dashed #e2cfb6}
+@media(max-width:430px){.friday-grid{grid-template-columns:1fr 1fr}.friday-grid .list-item{font-size:14px;padding:9px}.bottom-nav{grid-template-columns:1fr 1fr 82px 1fr 1fr}}

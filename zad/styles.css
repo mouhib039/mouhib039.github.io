@@ -44,7 +44,7 @@ body.dark .post-actions button[aria-pressed="true"]{background:#2e4a2a}
 @media(max-width:380px){.worship-grid{gap:4px}.sections-grid{gap:7px}.bottom-nav{grid-template-columns:1fr 1fr 72px 1fr 1fr}.bottom-nav .home-circle{width:60px;height:60px}.count-circle{width:min(164px,58vw);height:min(164px,58vw)}h1{font-size:25px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}button:active{transform:none}}
 
-/* build 1.5 merge: prayer card clearance (carried from live 1.4) */
+/* build 1.6 merge: prayer card clearance (carried from live) */
 .prayer-hero{padding-bottom:150px}
 .prayer-hero-text{padding-inline:2px}
 .hero-note{line-height:1.5;max-width:100%}
