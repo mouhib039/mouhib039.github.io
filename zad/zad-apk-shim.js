@@ -1,4 +1,4 @@
-/* ZAD APK 2.5 local layer: the internal v113 bundle expects Space
+/* ZAD APK 2.9 local layer: the internal v113 bundle expects Space
    server actions at ./actions. Inside the APK there is no server, so
    this shim answers those actions from on-device storage, keeps the
    external Quran/prayer/audio APIs direct, and bridges prayer times
@@ -21,7 +21,7 @@
     khatmaLastCompletedDate: null, khatmaLastAmount: 0,
     khatmaReminderEnabled: true, khatmaReminderTime: "20:00"
   };
-  var VOICES = {"reciterBases": [{"code": "abdulbasit-abdulsamad", "base": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/"}, {"code": "mahmoud-husary", "base": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/"}, {"code": "muhammad-minshawi", "base": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/"}, {"code": "abdulrahman-sudais", "base": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/"}, {"code": "maher-muaiqly", "base": "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/"}, {"code": "mishary-alafasy", "base": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"}, {"code": "nasser-qatami", "base": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/"}, {"code": "yasser-dosari", "base": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"}, {"code": "laayoun-kouchi", "base": "https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/"}, {"code": "alaa-aqel", "base": "https://archive.org/download/AlaaAql/"}], "lessons": [{"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "31:18", "title": "روح إقامة الصلاة", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D8%B1%D9%88%D8%AD%20%D8%A5%D9%82%D8%A7%D9%85%D8%A9%20%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:04", "title": "إياك نعبد (1)", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D8%A5%D9%8A%D8%A7%D9%83%20%D9%86%D8%B9%D8%A8%D8%AF%201.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:27", "title": "وإياك نستعين", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%88%D8%A5%D9%8A%D8%A7%D9%83%20%D9%86%D8%B3%D8%AA%D8%B9%D9%8A%D9%86.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "32:34", "title": "يتلونه حق تلاوته", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%8A%D8%AA%D9%84%D9%88%D9%86%D9%87%20%D8%AD%D9%82%20%D8%AA%D9%84%D8%A7%D9%88%D8%AA%D9%87.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "33:07", "title": "مقدمة عامة عن سورة البقرة", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%85%D9%82%D8%AF%D9%85%D8%A9%20%D8%B9%D8%A7%D9%85%D8%A9%20%D8%B9%D9%86%20%D8%B3%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A8%D9%82%D8%B1%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:44", "title": "نعمة الهداية", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%86%D8%B9%D9%85%D8%A9%20%D8%A7%D9%84%D9%87%D8%AF%D8%A7%D9%8A%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:49", "title": "آداب الذكر", "series": "سلسلة أصول الذكر", "url": "https://archive.org/download/OssolDikr_FaridL2anssari/%D8%A2%D8%AF%D8%A7%D8%A8%20%D8%A7%D9%84%D8%B0%D9%83%D8%B1.mp3", "sourceUrl": "https://archive.org/details/OssolDikr_FaridL2anssari"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "32:32", "title": "ذكر الله بالتسبيح والحمد", "series": "سلسلة أصول الذكر", "url": "https://archive.org/download/OssolDikr_FaridL2anssari/%D8%B0%D9%83%D8%B1%20%D8%A7%D9%84%D9%84%D9%87%20%D8%A8%D8%A7%D9%84%D8%AA%D8%B3%D8%A8%D9%8A%D8%AD%20%D9%88%D8%A7%D9%84%D8%AD%D9%85%D8%AF.mp3", "sourceUrl": "https://archive.org/details/OssolDikr_FaridL2anssari"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "5:48", "title": "قناديل الصلاة — الحلقة 1", "series": "كتاب مسموع من كتابه", "url": "https://archive.org/download/fa_ks_ep_13/fa_ks_ep_01.mp3", "sourceUrl": "https://archive.org/details/fa_ks_ep_13"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "15:26", "title": "قناديل الصلاة — الحلقة 2", "series": "كتاب مسموع من كتابه", "url": "https://archive.org/download/fa_ks_ep_13/fa_ks_ep_02.mp3", "sourceUrl": "https://archive.org/details/fa_ks_ep_13"}, {"startAt": 0, "duration": "", "title": "فوائد الذكر", "series": "محاضرات عبر الهاتف", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/dros%26mohadrat/mo7adrat_phone/mo7adrat_phone03.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/1823/%D9%81%D9%88%D8%A7%D8%A6%D8%AF-%D8%A7%D9%84%D8%B0%D9%83%D8%B1"}, {"startAt": 0, "duration": "", "title": "أهمية التوبة وفضلها", "series": "التعليقات على ندوات الجامع الكبير", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/dros%26mohadrat/ta3lqat_%20jame3_kabeer/ahmyat_tawba.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/1001/%D8%A7%D9%87%D9%85%D9%8A%D8%A9-%D8%A7%D9%84%D8%AA%D9%88%D8%A8%D8%A9-%D9%88%D9%81%D8%B6%D9%84%D9%87%D8%A7"}, {"startAt": 0, "duration": "", "title": "في ذكر الصلاة على النبي ﷺ", "series": "شرح الوابل الصيب — الدرس 16", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/shroh_alkotob/wabel_sayiab/%D8%A7%D9%84%D8%AF%D8%B1%D8%B3%20%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3%20%D8%B9%D8%B4%D8%B1%20%D9%85%D9%86%20%D8%B4%D8%B1%D8%AD%20%D8%A7%D9%84%D9%88%D8%A7%D8%A8%D9%84%20%D8%A7%D9%84%D8%B5%D9%8A%D8%A8%20%D9%88%D8%B1%D8%A7%D9%81%D8%B9%20%D8%A7%D9%84%D9%83%D9%84%D9%85%20%D8%A7%D9%84%D8%B7%D9%8A%D8%A8%20%D9%84%D9%84%D8%A5%D9%85%D8%A7%D9%85%20%D8%A7%D8%A8%D9%86%20%D8%A7%D9%84%D9%82%D9%8A%D9%85%20%D9%84%D9%84%D8%B9%D9%84%D8%A7%D9%85%D8%A9%20%D8%A7%D8%A8%D9%86%20%D8%A8%D8%A7%D8%B2%20%D8%B1%D8%AD%D9%85%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20-%20Part.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/3864/16-%D8%A7%D9%84%D9%81%D8%B5%D9%84-%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3-%D8%B9%D8%B4%D8%B1-%D9%81%D9%8A-%D8%B0%D9%83%D8%B1-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D9%86%D8%A8%D9%8A-%D8%B5%D9%84%D9%89-%D8%A7%D9%84%D9%84%D9%87-%D8%B9%D9%84%D9%8A%D9%87-%D9%88%D8%B3%D9%84%D9%85"}, {"startAt": 0, "duration": "", "title": "كيفية دفع الوسواس في الصلاة", "series": "لقاء الباب المفتوح [186]", "url": "https://sounds.binothaimeen.net/storage/uploads/ftawamp3/od_186_23.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D9%84%D9%82%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D8%A7%D8%A8%20%D8%A7%D9%84%D9%85%D9%81%D8%AA%D9%88%D8%AD%20%5B186%5D/%D9%83%D9%8A%D9%81%D9%8A%D8%A9%20%D8%AF%D9%81%D8%B9%20%D8%A7%D9%84%D9%88%D8%B3%D9%88%D8%A7%D8%B3%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9/fb2a5bf0-b024-4d0e-b7e3-8c2ae4e6e87e"}, {"startAt": 0, "duration": "", "title": "مشروعية قراءة سورة تبارك كل ليلة", "series": "لقاء الباب المفتوح [5]", "url": "https://sounds.binothaimeen.net/storage/uploads/ftawamp3/od_005_16.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D9%84%D9%82%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D8%A7%D8%A8%20%D8%A7%D9%84%D9%85%D9%81%D8%AA%D9%88%D8%AD%20%5B5%5D/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%D8%A9%20%D9%82%D8%B1%D8%A7%D8%A1%D8%A9%20%D8%B3%D9%88%D8%B1%D8%A9%20(%D8%AA%D8%A8%D8%A7%D8%B1%D9%83)%20%D9%83%D9%84%20%D9%84%D9%8A%D9%84%D8%A9/3a785e65-7c7b-4412-b3d7-eee3df30bff7"}, {"startAt": 0, "duration": "", "title": "الطهارة إلى الحج — 6", "series": "مختصر بلوغ المرام", "url": "https://sounds.binothaimeen.net/storage/uploads/uploadbin//othaimeen_E/04%20mukhtasar_albuloogh/altahara_ila_alhaj/altahara_ila_alhaj_mukhtasar_albuloogh_othaimeen_E_06.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D8%A7%D9%84%D8%B7%D9%87%D8%A7%D8%B1%D8%A9%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%AD%D8%AC/%D8%A7%D9%84%D8%B7%D9%87%D8%A7%D8%B1%D8%A9%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%AD%D8%AC%20-%206/fc49150a-3794-4a79-b0c9-3080aca44775"}, {"startAt": 622, "duration": "", "title": "فضل طلب العلم الشرعي والإخلاص فيه", "series": "سلسلة الهدى والنور — شريط 17", "url": "https://www.al-albany.com/audios/mp3/1/017.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/3997/%D9%85%D8%A7-%D8%B5%D8%AD%D8%A9-%D8%AD%D8%AF%D9%8A%D8%AB-%D9%84%D9%84%D8%A3%D9%86%D8%A8%D9%8A%D8%A7%D8%A1-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1-%D9%81%D8%B6%D9%84-%D8%AF%D8%B1%D8%AC%D8%AA%D9%8A%D9%86-%D9%88%D9%84%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D8%B4%D9%87%D8%AF%D8%A7%D8%A1-%D9%81%D8%B6%D9%84-%D8%AF%D8%B1%D8%AC%D8%A9-%D9%88%D9%85%D8%A7-%D9%81%D8%B6%D9%84-%D8%B7%D9%84%D8%A8-%D8%A7%D9%84%D8%B9%D9%84%D9%85-%D8%A7%D9%84%D8%B4%D8%B1%D8%B9%D9%8A"}, {"startAt": 338, "duration": "", "title": "لا تؤذِ غيرك برفع الصوت بالقرآن والذكر", "series": "سلسلة الهدى والنور — شريط 220", "url": "https://www.al-albany.com/audios/mp3/1/220.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/6115/%D9%87%D9%84-%D9%8A%D8%AC%D9%88%D8%B2-%D8%A5%D9%8A%D8%B0%D8%A7%D8%A1-%D8%A7%D9%84%D8%BA%D9%8A%D8%B1-%D8%A8%D8%A7%D9%84%D8%AE%D9%8A%D8%B1-%D9%83%D9%82%D8%B1%D8%A7%D8%A1%D8%A9-%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86-%D8%A8%D8%B5%D9%88%D8%AA-%D9%85%D8%B1%D8%AA%D9%81%D8%B9-%D8%A3%D9%88-%D8%A7%D9%84%D8%B0%D9%83%D8%B1-%D8%A8%D8%B9%D8%AF-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%AC%D9%85%D8%A7%D8%B9%D8%A9"}, {"startAt": 1315, "duration": "", "title": "الصلاة على النبي ﷺ إذا ذكره الخطيب يوم الجمعة", "series": "سلسلة الهدى والنور — شريط 756", "url": "https://www.al-albany.com/audios/mp3/1/756.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/7288/%D9%88%D9%87%D9%84-%D8%AA%D8%AC%D8%A8-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D9%86%D8%A8%D9%8A-%D8%B5%D9%84%D9%89-%D8%A7%D9%84%D9%84%D9%87-%D8%B9%D9%84%D9%8A%D9%87-%D9%88%D8%B3%D9%84%D9%85-%D8%A5%D8%B0%D8%A7-%D8%B0%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%AE%D8%B7%D9%8A%D8%A8-%D9%8A%D9%88%D9%85-%D8%A7%D9%84%D8%AC%D9%85%D8%B9%D8%A9"}], "islamwebUrl": "https://audio.islamweb.net/audio/lectures/1338/%D8%A8%D8%B5%D8%A7%D8%A6%D8%B1-%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86?lg=1298"};
+  var VOICES = {"reciterBases": [{"code": "abdulbasit-abdulsamad", "base": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/"}, {"code": "mahmoud-husary", "base": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/"}, {"code": "muhammad-minshawi", "base": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/"}, {"code": "abdulrahman-sudais", "base": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/"}, {"code": "maher-muaiqly", "base": "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/"}, {"code": "mishary-alafasy", "base": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"}, {"code": "nasser-qatami", "base": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/"}, {"code": "yasser-dosari", "base": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"}, {"code": "badr-turki", "base": "https://cdn.mp3quran.net/audio/badr-turki/r1/"}, {"code": "saad-ghamdi", "base": "https://cdn.mp3quran.net/audio/saad-ghamdi/r1/"}, {"code": "laayoun-kouchi", "base": "https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/"}, {"code": "alaa-aqel", "base": "https://archive.org/download/AlaaAql/"}], "lessons": [{"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "31:18", "title": "روح إقامة الصلاة", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D8%B1%D9%88%D8%AD%20%D8%A5%D9%82%D8%A7%D9%85%D8%A9%20%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:04", "title": "إياك نعبد (1)", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D8%A5%D9%8A%D8%A7%D9%83%20%D9%86%D8%B9%D8%A8%D8%AF%201.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:27", "title": "وإياك نستعين", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%88%D8%A5%D9%8A%D8%A7%D9%83%20%D9%86%D8%B3%D8%AA%D8%B9%D9%8A%D9%86.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "32:34", "title": "يتلونه حق تلاوته", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%8A%D8%AA%D9%84%D9%88%D9%86%D9%87%20%D8%AD%D9%82%20%D8%AA%D9%84%D8%A7%D9%88%D8%AA%D9%87.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "33:07", "title": "مقدمة عامة عن سورة البقرة", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%85%D9%82%D8%AF%D9%85%D8%A9%20%D8%B9%D8%A7%D9%85%D8%A9%20%D8%B9%D9%86%20%D8%B3%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A8%D9%82%D8%B1%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:44", "title": "نعمة الهداية", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%86%D8%B9%D9%85%D8%A9%20%D8%A7%D9%84%D9%87%D8%AF%D8%A7%D9%8A%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:49", "title": "آداب الذكر", "series": "سلسلة أصول الذكر", "url": "https://archive.org/download/OssolDikr_FaridL2anssari/%D8%A2%D8%AF%D8%A7%D8%A8%20%D8%A7%D9%84%D8%B0%D9%83%D8%B1.mp3", "sourceUrl": "https://archive.org/details/OssolDikr_FaridL2anssari"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "32:32", "title": "ذكر الله بالتسبيح والحمد", "series": "سلسلة أصول الذكر", "url": "https://archive.org/download/OssolDikr_FaridL2anssari/%D8%B0%D9%83%D8%B1%20%D8%A7%D9%84%D9%84%D9%87%20%D8%A8%D8%A7%D9%84%D8%AA%D8%B3%D8%A8%D9%8A%D8%AD%20%D9%88%D8%A7%D9%84%D8%AD%D9%85%D8%AF.mp3", "sourceUrl": "https://archive.org/details/OssolDikr_FaridL2anssari"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "5:48", "title": "قناديل الصلاة — الحلقة 1", "series": "كتاب مسموع من كتابه", "url": "https://archive.org/download/fa_ks_ep_13/fa_ks_ep_01.mp3", "sourceUrl": "https://archive.org/details/fa_ks_ep_13"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "15:26", "title": "قناديل الصلاة — الحلقة 2", "series": "كتاب مسموع من كتابه", "url": "https://archive.org/download/fa_ks_ep_13/fa_ks_ep_02.mp3", "sourceUrl": "https://archive.org/details/fa_ks_ep_13"}, {"startAt": 0, "duration": "", "title": "فوائد الذكر", "series": "محاضرات عبر الهاتف", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/dros%26mohadrat/mo7adrat_phone/mo7adrat_phone03.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/1823/%D9%81%D9%88%D8%A7%D8%A6%D8%AF-%D8%A7%D9%84%D8%B0%D9%83%D8%B1"}, {"startAt": 0, "duration": "", "title": "أهمية التوبة وفضلها", "series": "التعليقات على ندوات الجامع الكبير", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/dros%26mohadrat/ta3lqat_%20jame3_kabeer/ahmyat_tawba.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/1001/%D8%A7%D9%87%D9%85%D9%8A%D8%A9-%D8%A7%D9%84%D8%AA%D9%88%D8%A8%D8%A9-%D9%88%D9%81%D8%B6%D9%84%D9%87%D8%A7"}, {"startAt": 0, "duration": "", "title": "في ذكر الصلاة على النبي ﷺ", "series": "شرح الوابل الصيب — الدرس 16", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/shroh_alkotob/wabel_sayiab/%D8%A7%D9%84%D8%AF%D8%B1%D8%B3%20%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3%20%D8%B9%D8%B4%D8%B1%20%D9%85%D9%86%20%D8%B4%D8%B1%D8%AD%20%D8%A7%D9%84%D9%88%D8%A7%D8%A8%D9%84%20%D8%A7%D9%84%D8%B5%D9%8A%D8%A8%20%D9%88%D8%B1%D8%A7%D9%81%D8%B9%20%D8%A7%D9%84%D9%83%D9%84%D9%85%20%D8%A7%D9%84%D8%B7%D9%8A%D8%A8%20%D9%84%D9%84%D8%A5%D9%85%D8%A7%D9%85%20%D8%A7%D8%A8%D9%86%20%D8%A7%D9%84%D9%82%D9%8A%D9%85%20%D9%84%D9%84%D8%B9%D9%84%D8%A7%D9%85%D8%A9%20%D8%A7%D8%A8%D9%86%20%D8%A8%D8%A7%D8%B2%20%D8%B1%D8%AD%D9%85%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20-%20Part.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/3864/16-%D8%A7%D9%84%D9%81%D8%B5%D9%84-%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3-%D8%B9%D8%B4%D8%B1-%D9%81%D9%8A-%D8%B0%D9%83%D8%B1-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D9%86%D8%A8%D9%8A-%D8%B5%D9%84%D9%89-%D8%A7%D9%84%D9%84%D9%87-%D8%B9%D9%84%D9%8A%D9%87-%D9%88%D8%B3%D9%84%D9%85"}, {"startAt": 0, "duration": "", "title": "كيفية دفع الوسواس في الصلاة", "series": "لقاء الباب المفتوح [186]", "url": "https://sounds.binothaimeen.net/storage/uploads/ftawamp3/od_186_23.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D9%84%D9%82%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D8%A7%D8%A8%20%D8%A7%D9%84%D9%85%D9%81%D8%AA%D9%88%D8%AD%20%5B186%5D/%D9%83%D9%8A%D9%81%D9%8A%D8%A9%20%D8%AF%D9%81%D8%B9%20%D8%A7%D9%84%D9%88%D8%B3%D9%88%D8%A7%D8%B3%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9/fb2a5bf0-b024-4d0e-b7e3-8c2ae4e6e87e"}, {"startAt": 0, "duration": "", "title": "مشروعية قراءة سورة تبارك كل ليلة", "series": "لقاء الباب المفتوح [5]", "url": "https://sounds.binothaimeen.net/storage/uploads/ftawamp3/od_005_16.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D9%84%D9%82%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D8%A7%D8%A8%20%D8%A7%D9%84%D9%85%D9%81%D8%AA%D9%88%D8%AD%20%5B5%5D/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%D8%A9%20%D9%82%D8%B1%D8%A7%D8%A1%D8%A9%20%D8%B3%D9%88%D8%B1%D8%A9%20(%D8%AA%D8%A8%D8%A7%D8%B1%D9%83)%20%D9%83%D9%84%20%D9%84%D9%8A%D9%84%D8%A9/3a785e65-7c7b-4412-b3d7-eee3df30bff7"}, {"startAt": 0, "duration": "", "title": "الطهارة إلى الحج — 6", "series": "مختصر بلوغ المرام", "url": "https://sounds.binothaimeen.net/storage/uploads/uploadbin//othaimeen_E/04%20mukhtasar_albuloogh/altahara_ila_alhaj/altahara_ila_alhaj_mukhtasar_albuloogh_othaimeen_E_06.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D8%A7%D9%84%D8%B7%D9%87%D8%A7%D8%B1%D8%A9%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%AD%D8%AC/%D8%A7%D9%84%D8%B7%D9%87%D8%A7%D8%B1%D8%A9%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%AD%D8%AC%20-%206/fc49150a-3794-4a79-b0c9-3080aca44775"}, {"startAt": 622, "duration": "", "title": "فضل طلب العلم الشرعي والإخلاص فيه", "series": "سلسلة الهدى والنور — شريط 17", "url": "https://www.al-albany.com/audios/mp3/1/017.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/3997/%D9%85%D8%A7-%D8%B5%D8%AD%D8%A9-%D8%AD%D8%AF%D9%8A%D8%AB-%D9%84%D9%84%D8%A3%D9%86%D8%A8%D9%8A%D8%A7%D8%A1-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1-%D9%81%D8%B6%D9%84-%D8%AF%D8%B1%D8%AC%D8%AA%D9%8A%D9%86-%D9%88%D9%84%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D8%B4%D9%87%D8%AF%D8%A7%D8%A1-%D9%81%D8%B6%D9%84-%D8%AF%D8%B1%D8%AC%D8%A9-%D9%88%D9%85%D8%A7-%D9%81%D8%B6%D9%84-%D8%B7%D9%84%D8%A8-%D8%A7%D9%84%D8%B9%D9%84%D9%85-%D8%A7%D9%84%D8%B4%D8%B1%D8%B9%D9%8A"}, {"startAt": 338, "duration": "", "title": "لا تؤذِ غيرك برفع الصوت بالقرآن والذكر", "series": "سلسلة الهدى والنور — شريط 220", "url": "https://www.al-albany.com/audios/mp3/1/220.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/6115/%D9%87%D9%84-%D9%8A%D8%AC%D9%88%D8%B2-%D8%A5%D9%8A%D8%B0%D8%A7%D8%A1-%D8%A7%D9%84%D8%BA%D9%8A%D8%B1-%D8%A8%D8%A7%D9%84%D8%AE%D9%8A%D8%B1-%D9%83%D9%82%D8%B1%D8%A7%D8%A1%D8%A9-%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86-%D8%A8%D8%B5%D9%88%D8%AA-%D9%85%D8%B1%D8%AA%D9%81%D8%B9-%D8%A3%D9%88-%D8%A7%D9%84%D8%B0%D9%83%D8%B1-%D8%A8%D8%B9%D8%AF-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%AC%D9%85%D8%A7%D8%B9%D8%A9"}, {"startAt": 1315, "duration": "", "title": "الصلاة على النبي ﷺ إذا ذكره الخطيب يوم الجمعة", "series": "سلسلة الهدى والنور — شريط 756", "url": "https://www.al-albany.com/audios/mp3/1/756.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/7288/%D9%88%D9%87%D9%84-%D8%AA%D8%AC%D8%A8-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D9%86%D8%A8%D9%8A-%D8%B5%D9%84%D9%89-%D8%A7%D9%84%D9%84%D9%87-%D8%B9%D9%84%D9%8A%D9%87-%D9%88%D8%B3%D9%84%D9%85-%D8%A5%D8%B0%D8%A7-%D8%B0%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%AE%D8%B7%D9%8A%D8%A8-%D9%8A%D9%88%D9%85-%D8%A7%D9%84%D8%AC%D9%85%D8%B9%D8%A9"}], "islamwebUrl": "https://audio.islamweb.net/audio/lectures/1338/%D8%A8%D8%B5%D8%A7%D8%A6%D8%B1-%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86?lg=1298"};
   var ADHAN_ASSETS = {"ali-mala": "asset:assets/ali-mala-qyjp2knr.mp3", "mansour-zahrani": "asset:assets/mansour-zahrani-2s267wvy.mp3", "mishary-alafasy": "asset:assets/mishary-alafasy-27ms7kdn.mp3", "ahmad-nafees": "asset:assets/ahmad-nafees-2hcaxwpp.mp3", "muhammad-refaat": "asset:assets/muhammad-refaat-47dtenvc.mp3", "abdulbasit": "asset:assets/abdulbasit-ywa0jdwf.mp3", "omar-kazabri": "asset:assets/omar-kazabri-62q99bgj.mp3", "naji-qazaz": "asset:assets/naji-qazaz-jfgy3jh3.mp3", "abdulrazaq-saleh": "asset:assets/abdulrazaq-saleh-8m62312n.mp3", "abu-yasser-jazairi": "asset:assets/abu-yasser-jazairi-e6nmm5yx.mp3"};
   function load() {
     try {
@@ -70,6 +70,198 @@
       saved: !!p.saved, commentCount: comments.length,
       saveCount: p.saved ? 1 : 0 };
   }
+  /* The public web copy uses a service worker for its cache. Inside
+     the APK every file is already bundled and served locally, so no
+     worker is registered for the synthetic zad.local origin. The
+     bundle only checks `"serviceWorker" in navigator` before calling
+     addEventListener/removeEventListener/register, so exposing the
+     property as undefined (the old bug) crashed the app on open.
+     Expose a harmless no-op container instead: registration resolves
+     undefined and listeners simply never fire. */
+  try {
+    var swStub = {
+      controller: null,
+      ready: Promise.resolve(undefined),
+      register: function () { return Promise.resolve(undefined); },
+      getRegistration: function () { return Promise.resolve(undefined); },
+      getRegistrations: function () { return Promise.resolve([]); },
+      addEventListener: function () {},
+      removeEventListener: function () {},
+      startMessages: function () {}
+    };
+    Object.defineProperty(window.navigator, "serviceWorker", {
+      configurable: true, get: function () { return swStub; }
+    });
+  } catch (e) {}
+
+  /* Spotify-style phone player bridge (APK only): the web bundle
+     already registers Media Session metadata/handlers for the
+     browser player. Capture them here so the native foreground
+     service can show the same title/reciter with prev, play/pause,
+     next and ❌ stop in the notification shade and on the lock
+     screen, and route those taps back to the app's own handlers.
+     If this WebView has no Media Session at all, provide a storing
+     stand-in so the bundle still registers its handlers. */
+  var mediaHandlers = {}, mediaMeta = null, mediaActive = false;
+  try {
+    if (typeof window.MediaMetadata !== "function") {
+      window.MediaMetadata = function (init) {
+        init = init || {};
+        this.title = init.title || ""; this.artist = init.artist || "";
+        this.album = init.album || ""; this.artwork = init.artwork || [];
+      };
+    }
+    var fakeMs = null;
+    if (!("mediaSession" in navigator) || !navigator.mediaSession) {
+      fakeMs = { playbackState: "none",
+        setPositionState: function () {} };
+      var fakeMeta = null;
+      Object.defineProperty(fakeMs, "metadata", {
+        configurable: true, enumerable: true,
+        get: function () { return fakeMeta; },
+        set: function (v) { fakeMeta = v; mediaMeta = v;
+          if (v) mediaActive = true; } });
+      fakeMs.setActionHandler = function (action, handler) {
+        if (handler) mediaHandlers[action] = handler;
+        else delete mediaHandlers[action];
+      };
+      Object.defineProperty(window.navigator, "mediaSession", {
+        configurable: true, get: function () { return fakeMs; } });
+    }
+    if (!fakeMs) {
+    var msProto = Object.getPrototypeOf(navigator.mediaSession);
+    var origSetHandler = msProto.setActionHandler;
+    msProto.setActionHandler = function (action, handler) {
+      if (handler) mediaHandlers[action] = handler;
+      else delete mediaHandlers[action];
+      try { return origSetHandler.call(this, action, handler); }
+      catch (e) { return undefined; }
+    };
+    var metaDesc = Object.getOwnPropertyDescriptor(msProto, "metadata");
+    if (metaDesc && metaDesc.set && metaDesc.configurable) {
+      Object.defineProperty(msProto, "metadata", {
+        configurable: true, enumerable: metaDesc.enumerable,
+        get: metaDesc.get,
+        set: function (v) {
+          mediaMeta = v; if (v) mediaActive = true;
+          return metaDesc.set.call(this, v);
+        } });
+    } else {
+      /* Non-configurable metadata: poll reads it below, and the
+         play event still marks the player active. */
+    }
+    }
+  } catch (e) {}
+  function currentAudio() {
+    var els = document.querySelectorAll("audio,video"), i, last = null;
+    for (i = 0; i < els.length; i++) {
+      if (!els[i].paused && !els[i].ended) return els[i];
+      if (els[i].src || els[i].currentSrc) last = els[i];
+    }
+    return last;
+  }
+  function mediaSnapshot() {
+    var meta = mediaMeta;
+    try {
+      if (!meta && navigator.mediaSession) meta = navigator.mediaSession.metadata;
+    } catch (e) {}
+    var a = currentAudio();
+    var playing = !!(a && !a.paused && !a.ended);
+    return JSON.stringify({
+      active: !!(mediaActive && meta && (meta.title || meta.artist)),
+      title: meta ? String(meta.title || "زاد") : "زاد",
+      artist: meta ? String(meta.artist || "") : "",
+      playing: playing,
+      duration: a && isFinite(a.duration) ? a.duration : 0,
+      position: a && isFinite(a.currentTime) ? a.currentTime : 0
+    });
+  }
+  function sendMediaState() {
+    try {
+      if (window.ZadNative && window.ZadNative.mediaState)
+        window.ZadNative.mediaState(mediaSnapshot());
+    } catch (e) {}
+  }
+  window.__zadMediaAction = function (action, value) {
+    try {
+      if (action === "stop") {
+        mediaActive = false;
+        if (mediaHandlers.stop) mediaHandlers.stop({});
+        else { var a0 = currentAudio(); if (a0) a0.pause(); }
+        sendMediaState(); return;
+      }
+      if (action === "play" && mediaHandlers.play) mediaHandlers.play({});
+      else if (action === "pause" && mediaHandlers.pause) mediaHandlers.pause({});
+      else if (action === "nexttrack" || action === "previoustrack") {
+        if (mediaHandlers[action]) mediaHandlers[action]({});
+        else {
+          /* Voices section registers no next/prev handler; its
+             controls live in the full player. Open it, tap the
+             surah button, and close it again — in the background
+             this is invisible, and the mini player stays as it was. */
+          var label = action === "nexttrack" ? "السورة التالية" : "السورة السابقة";
+          var btn = document.querySelector('[aria-label="' + label + '"]');
+          if (btn) btn.click();
+          else {
+            var expand = document.querySelector(
+              '[aria-label^="تكبير المشغّل"]');
+            if (expand) {
+              expand.click();
+              setTimeout(function () {
+                var b2 = document.querySelector(
+                  '[aria-label="' + label + '"]');
+                if (b2) b2.click();
+                setTimeout(function () {
+                  var close = document.querySelector(
+                    '[aria-label^="تصغير الشاشة الكاملة"]');
+                  if (close) close.click();
+                  sendMediaState();
+                }, 80);
+              }, 80);
+            }
+          }
+        }
+      }
+      else if (action === "seekto" && mediaHandlers.seekto)
+        mediaHandlers.seekto({ seekTime: Number(value) || 0 });
+      else {
+        var a = currentAudio();
+        if (a && action === "play") a.play();
+        if (a && action === "pause") a.pause();
+      }
+    } catch (e) {}
+    setTimeout(sendMediaState, 150);
+  };
+  document.addEventListener("play", function () {
+    mediaActive = true; setTimeout(sendMediaState, 100);
+  }, true);
+  document.addEventListener("pause", function () {
+    setTimeout(sendMediaState, 100);
+  }, true);
+  document.addEventListener("loadedmetadata", function () {
+    setTimeout(sendMediaState, 100);
+  }, true);
+  document.addEventListener("durationchange", function () {
+    setTimeout(sendMediaState, 100);
+  }, true);
+  setInterval(sendMediaState, 2000);
+  var __zadErr = "";
+  window.addEventListener("error", function (e) {
+    __zadErr = String((e && e.message) || "error");
+  }, true);
+  setTimeout(function () {
+    var r = document.querySelector("[data-generated-space-root]");
+    /* The shell ships a loading child inside the root, so checking
+       firstChild never fired. The real app replaces it with the
+       .hatch-space-root element; if that never appears the bundle
+       failed to start and the loading text would hang forever. */
+    if (r && !r.querySelector(".hatch-space-root")) {
+      r.innerHTML = '<div dir="rtl" style="font-family:sans-serif;background:#1E1710;color:#F0E5D5;min-height:100vh;padding:32px 20px;text-align:center">'
+        + '<h2>زاد 2.11</h2><p>تعذر فتح التطبيق. اضغط إعادة المحاولة.</p>'
+        + '<p style="opacity:.7;font-size:12px;direction:ltr">' + __zadErr.replace(/[<>&]/g, "") + '</p>'
+        + '<button onclick="location.reload()" style="background:#7D5638;color:#F0E5D5;border:0;border-radius:12px;padding:12px 28px;font-size:16px">إعادة المحاولة</button></div>';
+    }
+  }, 8000);
   var origFetch = window.fetch.bind(window);
   async function directJson(url) {
     var r = await origFetch(url);
@@ -310,9 +502,16 @@
     var url = typeof input === "string" ? input
       : (input && input.url) || "";
     if (url.indexOf("/actions") >= 0 || /actions$/.test(url)) {
-      var body = {};
-      try { body = JSON.parse((init && init.body) || "{}"); } catch (e) {}
-      return handle(body.action, body.args).then(function (data) {
+      var readBody = (init && typeof init.body === "string")
+        ? Promise.resolve(init.body)
+        : (input && typeof input.clone === "function"
+            ? input.clone().text().catch(function () { return "{}"; })
+            : Promise.resolve("{}"));
+      return readBody.then(function (raw) {
+        var body = {};
+        try { body = JSON.parse(raw || "{}"); } catch (e) {}
+        return handle(body.action, body.args);
+      }).then(function (data) {
         return new Response(JSON.stringify({ data: data }),
           { status: 200, headers: { "content-type": "application/json" } });
       }, function (err) {
