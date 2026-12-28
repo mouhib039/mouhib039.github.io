@@ -1,0 +1,347 @@
+/* ZAD APK 2.5 local layer: the internal v113 bundle expects Space
+   server actions at ./actions. Inside the APK there is no server, so
+   this shim answers those actions from on-device storage, keeps the
+   external Quran/prayer/audio APIs direct, and bridges prayer times
+   to the native adhan alarms. Community data stays on this device. */
+(function () {
+  "use strict";
+  var KEY = "zad-apk-state-v1";
+  var DEFAULT_SETTINGS = {
+    theme: "dark", language: "ar", fontSize: 26, uiFontScale: 1,
+    reciter: "ar.alafasy", muezzin: "ali-mala", cityName: "مكناس",
+    cityChosen: false, lat: 33.8935, lng: -5.5473, method: 21, school: 0,
+    notify: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
+    reminders: { morning: true, evening: true },
+    istighfarReminderEnabled: true, istighfarReminderTime: "21:00",
+    notifyVibrate: true, adhanStopOnTouch: true,
+    dailyTopPostsEnabled: true, fridayReminderEnabled: true,
+    openingMessageEnabled: true, kindMessageEnabled: true,
+    followedPostsNotifyEnabled: true, commentNotifyEnabled: true,
+    khatmaDays: 60, khatmaStartDate: null, khatmaProgressPages: 0,
+    khatmaLastCompletedDate: null, khatmaLastAmount: 0,
+    khatmaReminderEnabled: true, khatmaReminderTime: "20:00"
+  };
+  var VOICES = {"reciterBases": [{"code": "abdulbasit-abdulsamad", "base": "https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/"}, {"code": "mahmoud-husary", "base": "https://cdn.mp3quran.net/audio/mahmoud-husary/r1/"}, {"code": "muhammad-minshawi", "base": "https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/"}, {"code": "abdulrahman-sudais", "base": "https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/"}, {"code": "maher-muaiqly", "base": "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/"}, {"code": "mishary-alafasy", "base": "https://cdn.mp3quran.net/audio/mishary-alafasy/r1/"}, {"code": "nasser-qatami", "base": "https://cdn.mp3quran.net/audio/nasser-qatami/r1/"}, {"code": "yasser-dosari", "base": "https://cdn.mp3quran.net/audio/yasser-dosari/r1/"}, {"code": "laayoun-kouchi", "base": "https://cdn.mp3quran.net/audio/laayoun-kouchi/r1/"}, {"code": "alaa-aqel", "base": "https://archive.org/download/AlaaAql/"}], "lessons": [{"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "31:18", "title": "روح إقامة الصلاة", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D8%B1%D9%88%D8%AD%20%D8%A5%D9%82%D8%A7%D9%85%D8%A9%20%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:04", "title": "إياك نعبد (1)", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D8%A5%D9%8A%D8%A7%D9%83%20%D9%86%D8%B9%D8%A8%D8%AF%201.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:27", "title": "وإياك نستعين", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%88%D8%A5%D9%8A%D8%A7%D9%83%20%D9%86%D8%B3%D8%AA%D8%B9%D9%8A%D9%86.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "32:34", "title": "يتلونه حق تلاوته", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%8A%D8%AA%D9%84%D9%88%D9%86%D9%87%20%D8%AD%D9%82%20%D8%AA%D9%84%D8%A7%D9%88%D8%AA%D9%87.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "33:07", "title": "مقدمة عامة عن سورة البقرة", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%85%D9%82%D8%AF%D9%85%D8%A9%20%D8%B9%D8%A7%D9%85%D8%A9%20%D8%B9%D9%86%20%D8%B3%D9%88%D8%B1%D8%A9%20%D8%A7%D9%84%D8%A8%D9%82%D8%B1%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:44", "title": "نعمة الهداية", "series": "سلسلة بصائر القرآن", "url": "https://archive.org/download/Bassa2irQuran/%D9%86%D8%B9%D9%85%D8%A9%20%D8%A7%D9%84%D9%87%D8%AF%D8%A7%D9%8A%D8%A9.mp3", "sourceUrl": "https://archive.org/details/Bassa2irQuran"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "36:49", "title": "آداب الذكر", "series": "سلسلة أصول الذكر", "url": "https://archive.org/download/OssolDikr_FaridL2anssari/%D8%A2%D8%AF%D8%A7%D8%A8%20%D8%A7%D9%84%D8%B0%D9%83%D8%B1.mp3", "sourceUrl": "https://archive.org/details/OssolDikr_FaridL2anssari"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "32:32", "title": "ذكر الله بالتسبيح والحمد", "series": "سلسلة أصول الذكر", "url": "https://archive.org/download/OssolDikr_FaridL2anssari/%D8%B0%D9%83%D8%B1%20%D8%A7%D9%84%D9%84%D9%87%20%D8%A8%D8%A7%D9%84%D8%AA%D8%B3%D8%A8%D9%8A%D8%AD%20%D9%88%D8%A7%D9%84%D8%AD%D9%85%D8%AF.mp3", "sourceUrl": "https://archive.org/details/OssolDikr_FaridL2anssari"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "5:48", "title": "قناديل الصلاة — الحلقة 1", "series": "كتاب مسموع من كتابه", "url": "https://archive.org/download/fa_ks_ep_13/fa_ks_ep_01.mp3", "sourceUrl": "https://archive.org/details/fa_ks_ep_13"}, {"scholar": "فريد الأنصاري", "sourceName": "أرشيف الإنترنت", "startAt": 0, "duration": "15:26", "title": "قناديل الصلاة — الحلقة 2", "series": "كتاب مسموع من كتابه", "url": "https://archive.org/download/fa_ks_ep_13/fa_ks_ep_02.mp3", "sourceUrl": "https://archive.org/details/fa_ks_ep_13"}, {"startAt": 0, "duration": "", "title": "فوائد الذكر", "series": "محاضرات عبر الهاتف", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/dros%26mohadrat/mo7adrat_phone/mo7adrat_phone03.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/1823/%D9%81%D9%88%D8%A7%D8%A6%D8%AF-%D8%A7%D9%84%D8%B0%D9%83%D8%B1"}, {"startAt": 0, "duration": "", "title": "أهمية التوبة وفضلها", "series": "التعليقات على ندوات الجامع الكبير", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/dros%26mohadrat/ta3lqat_%20jame3_kabeer/ahmyat_tawba.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/1001/%D8%A7%D9%87%D9%85%D9%8A%D8%A9-%D8%A7%D9%84%D8%AA%D9%88%D8%A8%D8%A9-%D9%88%D9%81%D8%B6%D9%84%D9%87%D8%A7"}, {"startAt": 0, "duration": "", "title": "في ذكر الصلاة على النبي ﷺ", "series": "شرح الوابل الصيب — الدرس 16", "url": "https://files.zadapps.info/binbaz.org.sa/sawtyaat/shroh_alkotob/wabel_sayiab/%D8%A7%D9%84%D8%AF%D8%B1%D8%B3%20%D8%A7%D9%84%D8%B3%D8%A7%D8%AF%D8%B3%20%D8%B9%D8%B4%D8%B1%20%D9%85%D9%86%20%D8%B4%D8%B1%D8%AD%20%D8%A7%D9%84%D9%88%D8%A7%D8%A8%D9%84%20%D8%A7%D9%84%D8%B5%D9%8A%D8%A8%20%D9%88%D8%B1%D8%A7%D9%81%D8%B9%20%D8%A7%D9%84%D9%83%D9%84%D9%85%20%D8%A7%D9%84%D8%B7%D9%8A%D8%A8%20%D9%84%D9%84%D8%A5%D9%85%D8%A7%D9%85%20%D8%A7%D8%A8%D9%86%20%D8%A7%D9%84%D9%82%D9%8A%D9%85%20%D9%84%D9%84%D8%B9%D9%84%D8%A7%D9%85%D8%A9%20%D8%A7%D8%A8%D9%86%20%D8%A8%D8%A7%D8%B2%20%D8%B1%D8%AD%D9%85%D9%87%D9%85%20%D8%A7%D9%84%D9%84%D9%87%20-%20Part.mp3", "scholar": "ابن باز", "sourceName": "الموقع الرسمي لابن باز", "sourceUrl": "https://binbaz.org.sa/audios/3864/16-%D8%A7%D9%84%D9%81%D8%B5%D9%84-%D8%A7%D9%84%D8%AE%D8%A7%D9%85%D8%B3-%D8%B9%D8%B4%D8%B1-%D9%81%D9%8A-%D8%B0%D9%83%D8%B1-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D9%86%D8%A8%D9%8A-%D8%B5%D9%84%D9%89-%D8%A7%D9%84%D9%84%D9%87-%D8%B9%D9%84%D9%8A%D9%87-%D9%88%D8%B3%D9%84%D9%85"}, {"startAt": 0, "duration": "", "title": "كيفية دفع الوسواس في الصلاة", "series": "لقاء الباب المفتوح [186]", "url": "https://sounds.binothaimeen.net/storage/uploads/ftawamp3/od_186_23.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D9%84%D9%82%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D8%A7%D8%A8%20%D8%A7%D9%84%D9%85%D9%81%D8%AA%D9%88%D8%AD%20%5B186%5D/%D9%83%D9%8A%D9%81%D9%8A%D8%A9%20%D8%AF%D9%81%D8%B9%20%D8%A7%D9%84%D9%88%D8%B3%D9%88%D8%A7%D8%B3%20%D9%81%D9%8A%20%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9/fb2a5bf0-b024-4d0e-b7e3-8c2ae4e6e87e"}, {"startAt": 0, "duration": "", "title": "مشروعية قراءة سورة تبارك كل ليلة", "series": "لقاء الباب المفتوح [5]", "url": "https://sounds.binothaimeen.net/storage/uploads/ftawamp3/od_005_16.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D9%84%D9%82%D8%A7%D8%A1%20%D8%A7%D9%84%D8%A8%D8%A7%D8%A8%20%D8%A7%D9%84%D9%85%D9%81%D8%AA%D9%88%D8%AD%20%5B5%5D/%D9%85%D8%B4%D8%B1%D9%88%D8%B9%D9%8A%D8%A9%20%D9%82%D8%B1%D8%A7%D8%A1%D8%A9%20%D8%B3%D9%88%D8%B1%D8%A9%20(%D8%AA%D8%A8%D8%A7%D8%B1%D9%83)%20%D9%83%D9%84%20%D9%84%D9%8A%D9%84%D8%A9/3a785e65-7c7b-4412-b3d7-eee3df30bff7"}, {"startAt": 0, "duration": "", "title": "الطهارة إلى الحج — 6", "series": "مختصر بلوغ المرام", "url": "https://sounds.binothaimeen.net/storage/uploads/uploadbin//othaimeen_E/04%20mukhtasar_albuloogh/altahara_ila_alhaj/altahara_ila_alhaj_mukhtasar_albuloogh_othaimeen_E_06.mp3", "scholar": "ابن عثيمين", "sourceName": "الموقع الرسمي لابن عثيمين", "sourceUrl": "https://binothaimeen.net/ar/voice_library/lessonDetails/%D8%A7%D9%84%D8%B7%D9%87%D8%A7%D8%B1%D8%A9%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%AD%D8%AC/%D8%A7%D9%84%D8%B7%D9%87%D8%A7%D8%B1%D8%A9%20%D8%A5%D9%84%D9%89%20%D8%A7%D9%84%D8%AD%D8%AC%20-%206/fc49150a-3794-4a79-b0c9-3080aca44775"}, {"startAt": 622, "duration": "", "title": "فضل طلب العلم الشرعي والإخلاص فيه", "series": "سلسلة الهدى والنور — شريط 17", "url": "https://www.al-albany.com/audios/mp3/1/017.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/3997/%D9%85%D8%A7-%D8%B5%D8%AD%D8%A9-%D8%AD%D8%AF%D9%8A%D8%AB-%D9%84%D9%84%D8%A3%D9%86%D8%A8%D9%8A%D8%A7%D8%A1-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1-%D9%81%D8%B6%D9%84-%D8%AF%D8%B1%D8%AC%D8%AA%D9%8A%D9%86-%D9%88%D9%84%D9%84%D8%B9%D9%84%D9%85%D8%A7%D8%A1-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D8%B4%D9%87%D8%AF%D8%A7%D8%A1-%D9%81%D8%B6%D9%84-%D8%AF%D8%B1%D8%AC%D8%A9-%D9%88%D9%85%D8%A7-%D9%81%D8%B6%D9%84-%D8%B7%D9%84%D8%A8-%D8%A7%D9%84%D8%B9%D9%84%D9%85-%D8%A7%D9%84%D8%B4%D8%B1%D8%B9%D9%8A"}, {"startAt": 338, "duration": "", "title": "لا تؤذِ غيرك برفع الصوت بالقرآن والذكر", "series": "سلسلة الهدى والنور — شريط 220", "url": "https://www.al-albany.com/audios/mp3/1/220.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/6115/%D9%87%D9%84-%D9%8A%D8%AC%D9%88%D8%B2-%D8%A5%D9%8A%D8%B0%D8%A7%D8%A1-%D8%A7%D9%84%D8%BA%D9%8A%D8%B1-%D8%A8%D8%A7%D9%84%D8%AE%D9%8A%D8%B1-%D9%83%D9%82%D8%B1%D8%A7%D8%A1%D8%A9-%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86-%D8%A8%D8%B5%D9%88%D8%AA-%D9%85%D8%B1%D8%AA%D9%81%D8%B9-%D8%A3%D9%88-%D8%A7%D9%84%D8%B0%D9%83%D8%B1-%D8%A8%D8%B9%D8%AF-%D8%B5%D9%84%D8%A7%D8%A9-%D8%A7%D9%84%D8%AC%D9%85%D8%A7%D8%B9%D8%A9"}, {"startAt": 1315, "duration": "", "title": "الصلاة على النبي ﷺ إذا ذكره الخطيب يوم الجمعة", "series": "سلسلة الهدى والنور — شريط 756", "url": "https://www.al-albany.com/audios/mp3/1/756.mp3", "scholar": "الألباني", "sourceName": "بوابة تراث الإمام الألباني", "sourceUrl": "https://www.al-albany.com/audios/content/7288/%D9%88%D9%87%D9%84-%D8%AA%D8%AC%D8%A8-%D8%A7%D9%84%D8%B5%D9%84%D8%A7%D8%A9-%D8%B9%D9%84%D9%89-%D8%A7%D9%84%D9%86%D8%A8%D9%8A-%D8%B5%D9%84%D9%89-%D8%A7%D9%84%D9%84%D9%87-%D8%B9%D9%84%D9%8A%D9%87-%D9%88%D8%B3%D9%84%D9%85-%D8%A5%D8%B0%D8%A7-%D8%B0%D9%83%D8%B1%D9%87-%D8%A7%D9%84%D8%AE%D8%B7%D9%8A%D8%A8-%D9%8A%D9%88%D9%85-%D8%A7%D9%84%D8%AC%D9%85%D8%B9%D8%A9"}], "islamwebUrl": "https://audio.islamweb.net/audio/lectures/1338/%D8%A8%D8%B5%D8%A7%D8%A6%D8%B1-%D8%A7%D9%84%D9%82%D8%B1%D8%A2%D9%86?lg=1298"};
+  var ADHAN_ASSETS = {"ali-mala": "asset:assets/ali-mala-qyjp2knr.mp3", "mansour-zahrani": "asset:assets/mansour-zahrani-2s267wvy.mp3", "mishary-alafasy": "asset:assets/mishary-alafasy-27ms7kdn.mp3", "ahmad-nafees": "asset:assets/ahmad-nafees-2hcaxwpp.mp3", "muhammad-refaat": "asset:assets/muhammad-refaat-47dtenvc.mp3", "abdulbasit": "asset:assets/abdulbasit-ywa0jdwf.mp3", "omar-kazabri": "asset:assets/omar-kazabri-62q99bgj.mp3", "naji-qazaz": "asset:assets/naji-qazaz-jfgy3jh3.mp3", "abdulrazaq-saleh": "asset:assets/abdulrazaq-saleh-8m62312n.mp3", "abu-yasser-jazairi": "asset:assets/abu-yasser-jazairi-e6nmm5yx.mp3"};
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (e) {}
+    return { settings: null, displayName: null, avatarGender: null,
+      lastRead: null, bookmarks: [], favorites: [], habits: [],
+      plays: {}, posts: [], comments: [], support: [], reports: [],
+      nextId: 1, lastTimings: null };
+  }
+  function save(s) {
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+  }
+  function settingsOf(s) {
+    var out = {}, k;
+    for (k in DEFAULT_SETTINGS) out[k] = DEFAULT_SETTINGS[k];
+    if (s.settings) for (k in s.settings) out[k] = s.settings[k];
+    if (out.theme === "system") out.theme = "dark";
+    return out;
+  }
+  function scheduleNative(s) {
+    try {
+      if (!window.ZadNative || !window.ZadNative.schedulePrayers) return;
+      if (!s.lastTimings || !s.lastTimings.Fajr) return;
+      var st = settingsOf(s);
+      if (!st.cityChosen) return;
+      window.ZadNative.schedulePrayers(JSON.stringify({
+        city: st.cityName, date: "", timings: s.lastTimings,
+        alerts: st.notify || {}, notify: true,
+        adhan: st.muezzin || "",
+        adhanUrl: ADHAN_ASSETS[st.muezzin] || ""
+      }));
+    } catch (e) {}
+  }
+  function postShape(s, p) {
+    var comments = s.comments.filter(function (c) { return c.postId === p.id; });
+    return { id: p.id, authorName: p.authorName,
+      authorAvatarGender: p.authorAvatarGender || null,
+      category: p.category || "general", title: p.title || "",
+      body: p.body, imageUrl: p.imageUrl || null, hidden: !!p.hidden,
+      mine: true, authorFollowed: false, createdAt: p.createdAt,
+      updatedAt: p.updatedAt || null,
+      likeCount: p.liked ? 1 : 0, liked: !!p.liked,
+      duaCount: p.duaed ? 1 : 0, duaed: !!p.duaed,
+      saved: !!p.saved, commentCount: comments.length,
+      saveCount: p.saved ? 1 : 0 };
+  }
+  var origFetch = window.fetch.bind(window);
+  async function directJson(url) {
+    var r = await origFetch(url);
+    if (!r.ok) throw new Error("تعذر الاتصال الآن.");
+    return r.json();
+  }
+  async function handle(action, args) {
+    args = args || {};
+    var s = load();
+    switch (action) {
+      case "createDeviceIdentity": {
+        var rnd = function () {
+          return Math.random().toString(36).slice(2) +
+            Date.now().toString(36);
+        };
+        return { id: "apk-" + rnd(), secret: rnd() + rnd() };
+      }
+      case "getState":
+        return { displayName: s.displayName, avatarGender: s.avatarGender,
+          isOwner: false, signedIn: true, viewerKind: "member",
+          deviceValid: true, settings: settingsOf(s),
+          lastRead: s.lastRead, bookmarks: s.bookmarks,
+          favorites: s.favorites, habits: s.habits };
+      case "saveProfile":
+        s.displayName = String(args.displayName || "").trim();
+        if (args.avatarGender !== undefined) s.avatarGender = args.avatarGender;
+        save(s);
+        return { displayName: s.displayName, avatarGender: s.avatarGender };
+      case "signOutCommunity":
+        s.displayName = null; save(s); return { ok: true };
+      case "saveAvatarGender":
+        s.avatarGender = args.avatarGender; save(s);
+        return { avatarGender: s.avatarGender, saved: !!s.displayName };
+      case "saveSettings":
+        s.settings = args.settings; save(s); scheduleNative(s);
+        return { ok: true };
+      case "setLastRead":
+        s.lastRead = { surah: args.surah, ayah: args.ayah,
+          surahName: args.surahName }; save(s); return { ok: true };
+      case "toggleBookmark": {
+        var i = s.bookmarks.findIndex(function (b) {
+          return b.surah === args.surah && b.ayah === args.ayah; });
+        if (i >= 0) { s.bookmarks.splice(i, 1); save(s);
+          return { bookmarked: false }; }
+        s.bookmarks.push({ surah: args.surah, ayah: args.ayah,
+          surahName: args.surahName }); save(s);
+        return { bookmarked: true };
+      }
+      case "toggleFavorite": {
+        var j = s.favorites.indexOf(args.itemKey);
+        if (j >= 0) { s.favorites.splice(j, 1); save(s);
+          return { favorite: false }; }
+        s.favorites.push(args.itemKey); save(s);
+        return { favorite: true };
+      }
+      case "toggleHabit": {
+        var h = s.habits.find(function (x) {
+          return x.date === args.date && x.habitKey === args.habitKey; });
+        if (h) h.done = !!args.done;
+        else s.habits.push({ date: args.date, habitKey: args.habitKey,
+          done: !!args.done });
+        save(s); return { ok: true };
+      }
+      case "deleteMyData":
+        try { localStorage.removeItem(KEY); } catch (e) {}
+        return { ok: true };
+      case "getVoicesAudio": return VOICES;
+      case "getReciterPlays":
+        return { plays: Object.keys(s.plays).map(function (code) {
+          return { code: code, plays: s.plays[code] }; }) };
+      case "recordReciterPlay":
+        s.plays[args.code] = (s.plays[args.code] || 0) + 1; save(s);
+        return { code: args.code, plays: s.plays[args.code] };
+      case "getSurahAudio": {
+        var folders = { "saad-alghamdi": "Ghamadi_40kbps",
+          "nasser-alqatami": "Nasser_Alqatami_128kbps" };
+        var audio = {}, ayah;
+        if (folders[args.reciter]) {
+          var s3 = String(args.number).padStart(3, "0");
+          for (ayah = 1; ayah <= args.ayahCount; ayah++) {
+            audio[String(ayah)] = "https://everyayah.com/data/" +
+              folders[args.reciter] + "/" + s3 +
+              String(ayah).padStart(3, "0") + ".mp3";
+          }
+          return { audioByAyah: audio };
+        }
+        var json = await directJson(
+          "https://api.alquran.cloud/v1/surah/" + args.number + "/" +
+          encodeURIComponent(args.reciter));
+        ((json.data && json.data.ayahs) || []).forEach(function (a) {
+          if (a.audio) audio[String(a.numberInSurah)] = String(a.audio);
+        });
+        return { audioByAyah: audio };
+      }
+      case "getChapterAudio": {
+        var ids = { "ar.alafasy": 7, "ar.abdulbasitmurattal": 2,
+          "ar.husary": 6, "ar.minshawi": 9, "ar.abdurrahmaansudais": 3,
+          "ar.saoodshuraym": 10, "ar.shaatree": 4,
+          "ar.yasseraldossari": 97 };
+        var id = ids[args.reciter];
+        if (!id) return { available: false, audioUrl: null, timings: [] };
+        var cj = await directJson(
+          "https://api.quran.com/api/v4/chapter_recitations/" + id +
+          "/" + args.number + "?segments=true");
+        var file = cj.audio_file || {};
+        var timings = (file.timestamps || []).map(function (t) {
+          return { ayah: Number(String(t.verse_key || "").split(":")[1]),
+            fromMs: Number(t.timestamp_from), toMs: Number(t.timestamp_to) };
+        }).filter(function (t) {
+          return Number.isInteger(t.ayah) && t.ayah >= 1 &&
+            isFinite(t.fromMs) && isFinite(t.toMs) && t.toMs > t.fromMs;
+        }).sort(function (a, b) { return a.ayah - b.ayah; });
+        var ok = typeof file.audio_url === "string" &&
+          /^https:\/\/download\.quranicaudio\.com\//.test(file.audio_url) &&
+          timings.length > 0 &&
+          timings.every(function (t, idx) { return t.ayah === idx + 1; });
+        return ok ? { available: true, audioUrl: file.audio_url, timings: timings }
+          : { available: false, audioUrl: null, timings: [] };
+      }
+      case "listPosts": {
+        var posts = s.posts.filter(function (p) { return !p.hidden; });
+        if (args.savedOnly) posts = posts.filter(function (p) { return p.saved; });
+        if (args.followedOnly) posts = [];
+        return { posts: posts.slice().reverse().map(function (p) {
+          return postShape(s, p); }) };
+      }
+      case "getHomeCommunityHighlights": {
+        var hp = s.posts.filter(function (p) { return !p.hidden; })
+          .slice().reverse().slice(0, 3);
+        return { totalPosts: s.posts.length,
+          posts: hp.map(function (p) { return postShape(s, p); }) };
+      }
+      case "getDailyTopPosts":
+        return { posts: s.posts.filter(function (p) { return !p.hidden; })
+          .slice().reverse().slice(0, 4)
+          .map(function (p) { return postShape(s, p); }) };
+      case "createPost": {
+        var np = { id: s.nextId++, authorName: s.displayName || "مستخدم زاد",
+          authorAvatarGender: s.avatarGender, category: "general",
+          title: "", body: String(args.body || ""),
+          imageUrl: args.image && args.image.dataBase64
+            ? "data:image/jpeg;base64," + args.image.dataBase64 : null,
+          hidden: false, createdAt: new Date().toISOString(),
+          updatedAt: null, liked: false, duaed: false, saved: false };
+        s.posts.push(np); save(s); return { id: np.id };
+      }
+      case "editPost": {
+        var ep = s.posts.find(function (p) { return p.id === args.postId; });
+        if (ep) { ep.body = String(args.body || "");
+          ep.updatedAt = new Date().toISOString(); save(s); }
+        return { ok: true };
+      }
+      case "deletePost":
+        s.posts = s.posts.filter(function (p) { return p.id !== args.postId; });
+        s.comments = s.comments.filter(function (c) {
+          return c.postId !== args.postId; });
+        save(s); return { ok: true };
+      case "toggleLike": case "toggleDua": case "toggleSave": {
+        var tp = s.posts.find(function (p) { return p.id === args.postId; });
+        if (!tp) throw new Error("المنشور غير موجود.");
+        if (action === "toggleLike") { tp.liked = !tp.liked; save(s);
+          return { liked: tp.liked }; }
+        if (action === "toggleDua") { tp.duaed = !tp.duaed; save(s);
+          return { duaed: tp.duaed }; }
+        tp.saved = !tp.saved; save(s); return { saved: tp.saved };
+      }
+      case "listComments":
+        return { comments: s.comments
+          .filter(function (c) { return c.postId === args.postId; })
+          .map(function (c) { return { id: c.id, authorName: c.authorName,
+            authorAvatarGender: c.authorAvatarGender || null, body: c.body,
+            mine: true, createdAt: c.createdAt }; }) };
+      case "addComment":
+        s.comments.push({ id: s.nextId++, postId: args.postId,
+          authorName: s.displayName || "مستخدم زاد",
+          authorAvatarGender: s.avatarGender,
+          body: String(args.body || ""),
+          createdAt: new Date().toISOString() });
+        save(s); return { ok: true };
+      case "reportPost":
+        s.reports.push({ id: s.nextId++, postId: args.postId,
+          postTitle: "", reason: String(args.reason || ""),
+          status: "open", createdAt: new Date().toISOString() });
+        save(s); return { ok: true };
+      case "getMemberProfile": {
+        var mine = s.posts.filter(function (p) { return !p.hidden; });
+        return { name: s.displayName || "مستخدم زاد",
+          avatarGender: s.avatarGender, mine: true, followed: false,
+          postCount: mine.length,
+          posts: mine.slice().reverse().map(function (p) {
+            return postShape(s, p); }) };
+      }
+      case "toggleFollow":
+        return { followed: false, authorName: s.displayName || "مستخدم زاد" };
+      case "listFollowing": return { following: [] };
+      case "getFollowUpdates": return { newCount: 0, latest: null };
+      case "markFollowedSeen": return { ok: true };
+      case "getCommentUpdates": return { comments: [] };
+      case "listReports": return { reports: s.reports };
+      case "resolveReport":
+        s.reports = s.reports.filter(function (r) {
+          return r.id !== args.reportId; });
+        save(s); return { ok: true };
+      case "moderatePost": {
+        var mp = s.posts.find(function (p) { return p.id === args.postId; });
+        if (mp) { mp.hidden = !!args.hidden; save(s); }
+        return { ok: true };
+      }
+      case "submitSupport":
+        s.support.push({ id: s.nextId++, kind: args.kind,
+          authorName: s.displayName, body: String(args.body || ""),
+          createdAt: new Date().toISOString() });
+        save(s); return { ok: true };
+      case "listSupport": return { messages: s.support.slice().reverse() };
+      case "nafasGetMemory": return { summary: s.nafasMemory || null };
+      case "nafasDeleteMemory":
+        delete s.nafasMemory; save(s); return { ok: true };
+      case "nafasChat": {
+        var text = (args.messages || []).map(function (m) {
+          return m.text || ""; }).join(" ");
+        if (/انتحار|أقتل نفسي|اقتل نفسي|أؤذي نفسي|اوذي نفسي|لا أريد العيش|لا اريد العيش/.test(text)) {
+          return { reply: "سلامتك أهم شيء الآن. تواصل فورًا مع شخص قريب تثق به أو مختص، أو خدمات الطوارئ في بلدك عند الخطر، ولا تبقَ وحدك مع هذا الثقل.",
+            suggestion: "none", surah: null, crisis: true };
+        }
+        throw new Error("تعذر الرد الآن في نسخة APK. كلامك باقٍ هنا، وحاول مجددًا لاحقًا.");
+      }
+      case "nafasEndSession":
+        return { summary: "جلسة قصيرة هادئة. مرحبًا بك في أي وقت تحتاج فيه من يسمعك.",
+          step: "خذ دقيقة تنفس ببطء، واشرب كوب ماء.",
+          memorySaved: false, crisis: false };
+      default:
+        /* Prayer times, city search/reverse and tafsir have direct
+           fallbacks in the app itself; failing here triggers them. */
+        throw new Error("تعذر إتمام العملية الآن.");
+    }
+  }
+  window.fetch = function (input, init) {
+    var url = typeof input === "string" ? input
+      : (input && input.url) || "";
+    if (url.indexOf("/actions") >= 0 || /actions$/.test(url)) {
+      var body = {};
+      try { body = JSON.parse((init && init.body) || "{}"); } catch (e) {}
+      return handle(body.action, body.args).then(function (data) {
+        return new Response(JSON.stringify({ data: data }),
+          { status: 200, headers: { "content-type": "application/json" } });
+      }, function (err) {
+        return new Response(JSON.stringify({
+          error: { message: String(err && err.message || err) } }),
+          { status: 400, headers: { "content-type": "application/json" } });
+      });
+    }
+    var p = origFetch(input, init);
+    if (url.indexOf("api.aladhan.com/v1/timings/") >= 0) {
+      p.then(function (r) {
+        try {
+          r.clone().json().then(function (j) {
+            var t = j && j.data && j.data.timings;
+            if (t && t.Fajr) {
+              var s = load(); s.lastTimings = t; save(s); scheduleNative(s);
+            }
+          }).catch(function () {});
+        } catch (e) {}
+      }).catch(function () {});
+    }
+    return p;
+  };
+  window.__zadBack = function () { try { window.history.back(); } catch (e) {} };
+  try {
+    window.close = function () {
+      try { window.ZadNative.exitApp(); } catch (e) {}
+    };
+  } catch (e) {}
+  /* Re-arm native adhan alarms from the last known timings on open. */
+  try { scheduleNative(load()); } catch (e) {}
+})();

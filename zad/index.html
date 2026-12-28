@@ -1,126 +1,17 @@
 <!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#3b2416">
-<meta name="description" content="زاد — رفيقك في طريق الخير: القرآن، أوقات الصلاة، الأذكار، الاستغفار، الختمة والمجتمع.">
-<title>زاد — رفيقك في طريق الخير</title>
-<link rel="icon" href="assets/icon-192.png">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="zad16.css">
-</head>
-<body>
-<header class="topbar">
-  <button class="icon-btn" id="menuBtn" aria-label="فتح القائمة" aria-expanded="false" aria-controls="drawer">☰</button>
-  <div class="brand"><img src="assets/logo.jpg" alt="شعار زاد"><div><strong>زاد</strong><span>رفيقك في طريق الخير</span></div></div>
-  <button class="icon-btn" id="themeBtn" aria-label="تبديل الوضع الليلي" aria-pressed="false">◐</button>
-</header>
-<div id="miniPlayer" class="mini hidden"><button id="miniToggle" aria-label="إيقاف مؤقت أو تشغيل">⏸</button><span id="miniTitle"></span><input id="miniSeek" type="range" min="0" max="100" value="0" aria-label="موضع التلاوة"><button id="miniStop" aria-label="إيقاف الصوت">✕</button></div>
-<aside id="drawer" class="drawer hidden" aria-label="القائمة">
-  <div class="drawer-head"><img src="assets/logo.jpg" alt=""><div><strong>زاد</strong><span>رفيقك في طريق الخير</span></div><button id="closeDrawer" aria-label="إغلاق القائمة">✕</button></div>
-  <nav id="drawerNav"></nav>
-  <div class="drawer-qr"><strong>شارك زاد</strong><div id="qrBox" aria-label="رمز QR لرابط زاد"></div><small id="qrNote">امسح الرمز لفتح زاد</small><button id="copyLinkBtn">نسخ رابط زاد</button></div>
-  <button class="danger-link" id="signOutBtn">خروج من الملف الشخصي</button>
-</aside>
-<div id="scrim" class="scrim hidden"></div>
-<main id="app">
-  <section class="view active" data-view="home">
-   <div class="home-pager" id="homePager" aria-label="نوافذ الرئيسية الثلاث">
-    <div class="home-panel" data-panel="1" aria-label="النافذة الأولى: الصلاة وعبادة اليوم">
-    <div class="opening card"><span class="eyebrow">ذكر اليوم</span><p id="dailyDhikr"></p><button class="source-dot" data-source="daily" aria-label="مصدر ذكر اليوم">◉</button><small id="dailySource"></small></div>
-    <article class="prayer-hero card" id="prayerHero" tabindex="0">
-      <svg class="scene" viewBox="0 0 360 130" aria-hidden="true"><circle cx="292" cy="34" r="20"/><path d="M20 104 Q70 88 120 104 T220 104 T340 104"/><path d="M20 118 Q70 104 120 118 T220 118 T340 118"/><path d="M52 104 V58 M52 58 Q30 42 18 52 M52 58 Q48 34 34 30 M52 58 Q66 34 82 36 M52 58 Q76 48 88 60"/><path d="M150 34 q7-8 14 0 q7-8 14 0 M196 52 q6-7 12 0 q6-7 12 0"/></svg>
-      <div class="prayer-hero-text"><span id="cityLabel">أوقات الصلاة في مكناس</span><h1 id="nextPrayer">جارٍ تحميل المواقيت…</h1><p id="countdown"></p><small id="hijriDate"></small><small id="homePrayerNote" class="hero-note"></small></div>
-    </article>
-    <div class="section-title"><h2>عبادة اليوم</h2><span id="pointsLabel"></span></div>
-    <div id="worshipTiles" class="worship-grid"></div>
-    <article class="card review"><h2>مراجعة عبادة اليوم</h2><p id="reviewText"></p><div class="progress"><i id="reviewBar"></i></div></article>
-    <button class="card home-community-cta" data-go="community"><strong>مجتمع زاد</strong><span>منشورات ودعاء وتعليقات بين المستخدمين</span><b>فتح المجتمع</b></button>
-    </div>
-    <div class="home-panel" data-panel="2" aria-label="النافذة الثانية: المجتمع والأقسام">
-      <article class="card community-large"><div class="section-title"><h2>مجتمع زاد</h2><button data-go="community">فتح المجتمع</button></div><div id="homeCommunity"></div></article>
-      <div class="section-title"><h2>أقسام زاد</h2></div>
-      <div id="homeSections" class="sections-grid"></div>
-      <button class="card lessons-cta" data-go="lessons"><strong>الدروس والحديث</strong><span>أحاديث ودروس وأجمل القصص بالمصادر</span></button>
-    </div>
-    <div class="home-panel" data-panel="3" aria-label="النافذة الثالثة: الجمعة والأذكار والختمة">
-      <div id="homeFriday"></div>
-      <article class="card"><h2>الأذكار</h2><p class="muted">أذكار الصباح والمساء وبعد الصلاة والنوم، بالعدد المطلوب والمصدر بجانب كل ذكر.</p><div class="toolbar"><button data-go="adhkar">فتح الأذكار</button><button data-go="istighfar">الاستغفار</button></div></article>
-      <article class="card"><h2>ختمة القرآن</h2><p id="homeKhatma" class="muted"></p><button data-go="khatma">متابعة الختمة</button></article>
-    </div>
-   </div>
-   <div class="home-dots" role="tablist" aria-label="اختيار نافذة الرئيسية"><button data-panel-go="0" aria-label="النافذة الأولى"></button><button data-panel-go="1" aria-label="النافذة الثانية"></button><button data-panel-go="2" aria-label="النافذة الثالثة"></button></div>
-  </section>
-
-  <section class="view" data-view="quran">
-    <h1>القرآن الكريم</h1><p class="muted">النص العثماني مضمّن داخل التطبيق (مصدره Tanzil عبر AlQuran Cloud): قائمة السور والقراءة والبحث تعمل دون اتصال، والتلاوة الصوتية تحتاج اتصالًا إلا ما حمّلته وحفظته على جهازك.</p>
-    <div class="toolbar"><input id="quranSearch" type="search" placeholder="ابحث في آيات القرآن" aria-label="البحث في آيات القرآن"><button id="quranSearchBtn">بحث</button></div>
-    <div class="toolbar mushaf-bar"><button id="mushafToggle" aria-pressed="false">المصحف: صفحة بصفحة (604)</button><label>الصفحة <input id="mushafPage" type="number" min="1" max="604" value="1" inputmode="numeric"></label><button id="mushafGo">افتح الصفحة</button><button id="focusQuran">تكبير القراءة</button></div>
-    <div class="toolbar"><button id="continueBtn">متابعة القراءة</button><button id="bookmarksBtn">العلامات</button><select id="readerReciter" aria-label="القارئ"></select></div>
-    <div id="quranStatus" class="status" role="status"></div><div id="bookmarksBox" class="list"></div><div id="surahList" class="list"></div>
-    <article id="reader" class="reader hidden"><div class="reader-head"><button id="readerBack">رجوع</button><h2 id="readerTitle"></h2><button id="readerPlay">استماع</button><button id="readerDownload">حمّل الصوت</button><button id="readerDeleteAudio" class="hidden">حذف المحفوظ</button></div><div id="downloadBar" class="progress hidden"><i></i></div><p id="downloadStatus" class="muted" role="status"></p><div id="ayahs" class="ayahs"></div><div class="toolbar mushaf-nav hidden" id="mushafNav"><button id="mushafPrev">الصفحة السابقة</button><strong id="mushafLabel"></strong><button id="mushafNext">الصفحة التالية</button></div></article>
-  </section>
-
-  <section class="view" data-view="adhkar">
-    <h1>الأذكار</h1><p class="muted">اختر الوقت، وسيظهر الذكر كاملًا. عند إتمامه ينتقل التطبيق إلى الذكر التالي.</p>
-    <div class="toolbar"><button id="adhkarFullBtn" aria-expanded="false">عرض كل الأذكار</button><button id="focusAdhkar">تكبير الأذكار</button></div><p id="adhkarTimeNote" class="muted"></p><div class="chips" id="adhkarChips"></div><div id="adhkarBox"></div><div id="adhkarFull" class="list hidden"></div>
-  </section>
-
-  <section class="view" data-view="istighfar">
-    <h1>الاستغفار</h1>
-    <article class="card focus-card"><p class="hadith">«والله إني لأستغفر الله وأتوب إليه في اليوم أكثر من سبعين مرة» <button class="source-dot" data-source="istighfar">◉</button></p>
-    <div class="total-row"><span>المجموع الدائم: <b id="istighfarTotal">0</b></span></div>
-    <p>اليوم: <b id="istighfarToday">0</b></p><button id="focusIstighfar">تكبير الاستغفار</button><button id="istighfarBtn" class="count-circle">أستغفر الله<br>وأتوب إليه</button><p id="istighfarMsg" class="muted"></p></article>
-  </section>
-
-  <section class="view" data-view="prayer">
-    <h1>أوقات الصلاة والقبلة</h1>
-    <div class="toolbar"><button id="gpsBtn">مواقيت مدينتي</button><input id="citySearch" placeholder="ابحث عن مدينة في العالم" aria-label="البحث عن مدينة"><button id="citySearchBtn">بحث</button></div>
-    <div id="cityResults" class="list"></div><div class="chips" id="presetCities"></div>
-    <article class="card"><h2 id="prayerCityTitle">مكناس</h2><div id="prayerTimes" class="times"></div><p id="prayerNote" class="muted"></p><p id="locationNote" class="muted"></p>
-    <label>طريقة الحساب <select id="methodSel"><option value="21">المغرب</option><option value="3">رابطة العالم الإسلامي</option><option value="4">أم القرى</option><option value="5">الهيئة المصرية</option><option value="2">أمريكا الشمالية</option></select></label>
-    <label>المذهب في العصر <select id="schoolSel"><option value="0">الجمهور</option><option value="1">الحنفية</option></select></label></article>
-    <article class="card qibla"><h2>القبلة</h2><div class="compass"><span class="north">شمال</span><span class="east">شرق</span><span class="south">جنوب</span><span class="west">غرب</span><i id="qiblaNeedle"></i></div><p id="qiblaText"></p><button id="compassBtn">تشغيل بوصلة الهاتف</button></article>
-    <article class="card"><h2>الأذان والتنبيهات</h2><label>صوت الأذان <select id="adhanSel"><option value="a1">أذان 1</option><option value="a2">أذان 2</option><option value="a3">أذان 3</option></select></label><div id="prayerAlerts"></div><p class="muted">المؤذّنون: عمر القزابري مميز في القرّاء. أصوات أذان بأسماء مؤذنين آخرين لا تُعرض إلا بعد التحقق من مصدرها وحقوقها؛ الأصوات الحالية عامة ولا تُنسب لشخص.</p><button id="adhanTest">تجربة الأذان</button><button id="notifyTest">جرّب إشعارًا الآن</button><p id="notifyStatus" class="muted" role="status"></p><p class="muted">حدود صريحة: في المتصفح تعمل التنبيهات أثناء فتح التطبيق أو بقائه في الخلفية بحسب النظام. في نسخة APK يجدول التطبيق تنبيهات الأذان الأصلية بعد فتحه مرة واختيار المدينة، وتعمل والتطبيق مغلق وبعد إعادة تشغيل الهاتف؛ لكن دقتها مرتبطة بآخر مواقيت محفوظة وبإذن الإشعارات والمنبه الدقيق في هاتفك. لا إشعارات مجتمع فورية دون خادم Push.</p></article>
-  </section>
-
-  <section class="view" data-view="community">
-    <h1>مجتمع زاد</h1><p class="notice" id="communityNotice">في هذه النسخة تُحفظ المنشورات على هذا الجهاز فقط إلى أن يُربط خادم مجتمع حقيقي؛ لا تُعرض منشورات وهمية على أنها حقيقية.</p>
-    <article class="card" id="profileBox"></article><div id="posts"></div>
-  </section>
-
-  <section class="view" data-view="reciters"><h1>القرّاء</h1><p class="muted">أبرز القرّاء: اختر السورة، شغّلها أو حمّلها لتعمل دون اتصال. عدد مرات الاستماع محسوب داخل زاد على هذا الجهاز ويبدأ من 0.</p><div class="toolbar"><select id="surahAudioSel" aria-label="اختيار السورة للاستماع"></select></div><div id="reciterList" class="list"></div></section>
-  <section class="view" data-view="khatma"><h1>ختمة القرآن</h1><article class="card"><label>مدة الختمة <select id="khatmaDays"><option>30</option><option selected>60</option><option>90</option></select></label><p id="khatmaText"></p><div class="progress"><i id="khatmaBar"></i></div><button id="khatmaDone">أتممت ورد اليوم</button> <button id="khatmaReset">بدء ختمة جديدة</button></article></section>
-  <section class="view" data-view="friday"><h1>يوم الجمعة</h1><div id="fridayTasks" class="list"></div></section>
-  <section class="view" data-view="lessons"><h1>الدروس والحديث</h1><div id="knowledgeBox"></div><div id="lessonsBox"></div><h2>أجمل القصص</h2><div id="storiesBox"></div></section>
-  <section class="view" data-view="nafas"><h1>نَفَس</h1><p class="notice">مساحة دعم هادئة، ليست طبيبًا ولا تشخّص ولا تصف دواء. عند خطر فوري اتصل بالإسعاف أو بشخص تثق به الآن.</p><div id="nafasTools"></div><div id="nafasLog" class="chat"></div><div class="toolbar"><input id="nafasInput" placeholder="اكتب ما تشعر به" aria-label="رسالتك إلى نَفَس"><button id="nafasSend">إرسال</button></div></section>
-  <section class="view" data-view="support"><h1>دعم زاد</h1><article class="card"><p>الدعم اختياري تمامًا ولا يفتح أو يغلق أي ميزة.</p><p><b>الدعم المادي: قيد الإعداد — غير مفعّل بعد.</b></p><textarea id="supportText" placeholder="اقتراح أو مشكلة واجهتك" aria-label="رسالة الدعم"></textarea><button id="supportSend">حفظ الرسالة على الجهاز</button><p class="muted">إرسال الرسائل إلى صاحب التطبيق يحتاج خادمًا مرتبطًا.</p></article></section>
-  <section class="view" data-view="settings"><h1>الإعدادات</h1><article class="card settings">
-    <label>اللغة <select id="langSel"><option value="ar">العربية</option><option value="darija">الدارجة المغربية</option><option value="en">English</option></select></label>
-    <p class="muted">الواجهة الأساسية بالفصحى؛ الترجمة الكاملة للدارجة والإنجليزية لم تكتمل بعد ولن تُعرض على أنها كاملة.</p>
-    <label>حجم الخط <input id="fontRange" type="range" min="15" max="21" value="17" aria-label="حجم الخط"></label><div id="accountBox"></div>
-    <label><input type="checkbox" id="notifyToggle" checked> تنبيهات التطبيق</label>
-    <label><input type="checkbox" id="userNotifyToggle" checked> تنبيهات المجتمع والرسائل</label>
-    <h2>السور الصوتية المحفوظة</h2><p id="downloadsSummary" class="muted"></p><div id="downloadsList" class="list"></div><button id="deleteAllAudio" class="danger hidden">حذف كل السور المحفوظة</button>
-    <p>الإصدار المستقل: <b id="appVersion">1.6</b></p><div id="settingsExtra"></div><button id="shareBtn">مشاركة زاد</button><button id="deleteDataBtn" class="danger">حذف بياناتي من هذا الجهاز</button>
-    <h2>ألوان درجات الحديث</h2><p><span class="grade sahih">صحيح</span> <span class="grade hasan">حسن</span> <span class="grade disputed">مختلف في درجته</span> <span class="grade weak">ضعيف لا يُعرض</span></p>
-  </article></section>
-  <section class="view" data-view="about"><h1>ما معنى زاد؟</h1><article class="card"><p>قال الله تعالى: ﴿وَتَزَوَّدُوا فَإِنَّ خَيْرَ الزَّادِ التَّقْوَىٰ﴾ <button class="source-dot" data-source="zad">◉</button></p><p>زاد رفيق يومي للقرآن والصلاة والذكر، بمصادر موثوقة بجانب كل ذكر وحديث.</p></article></section>
-</main>
-<nav class="bottom-nav" aria-label="التنقل الرئيسي">
-  <button data-go="quran"><span>▤</span>القرآن</button><button data-go="adhkar"><span>◉</span>الأذكار</button>
-  <button class="home-circle" id="centreSlot" aria-label="الرئيسية"><img id="centreImg" src="assets/logo.jpg" alt=""><span id="centreLabel">الرئيسية</span></button>
-  <button data-go="community"><span>♟</span>المجتمع</button><button data-go="prayer"><span>◷</span>الصلاة</button>
-</nav>
-<div id="toast" class="toast hidden" role="status"></div><div id="exitHint" class="exit-hint hidden" role="status">اضغط الرجوع مرة أخرى للخروج</div><p class="centre-hint">ضغطة طويلة على الدائرة الوسطى: الرئيسية</p>
-<audio id="audio" preload="none"></audio>
-<script src="quran-data.js"></script>
-<script src="community-config.js"></script>
-<script src="quran-pages.js"></script>
-<script src="qrcode.js"></script>
-<script src="qrcode-utf8.js"></script>
-<script src="app.js"></script>
-<script src="zad16.js"></script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>زاد — رفيقك في طريق الخير</title>
+    <meta name="application-name" content="زاد — رفيقك في طريق الخير" />
+    <meta name="apple-mobile-web-app-title" content="زاد" />
+    <meta property="og:title" content="زاد — رفيقك في طريق الخير" />
+    
+  <link rel="stylesheet" crossorigin href="./assets/index-ky2y577q.css"><script src="./zad-apk-shim.js"></script><script type="module" crossorigin src="./assets/index-5069fny7.js"></script></head>
+  <body>
+    <div data-generated-space-root=""></div>
+  </body>
+</html>
