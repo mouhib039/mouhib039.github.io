@@ -1,10 +1,16 @@
-/* ZAD APK 2.9 local layer: the internal v113 bundle expects Space
+/* ZAD APK 2.13 (build 87) local layer: the internal v113 bundle expects Space
    server actions at ./actions. Inside the APK there is no server, so
    this shim answers those actions from on-device storage, keeps the
    external Quran/prayer/audio APIs direct, and bridges prayer times
    to the native adhan alarms. Community data stays on this device. */
 (function () {
   "use strict";
+  /* The bundle checks this flag and explicitly skips service
+     worker registration inside the APK (Manus review fix): every
+     file is bundled and served locally, so no worker is needed
+     and navigator.serviceWorker is never touched here. */
+  window.__ZAD_APK__ = true;
+  window.__ZAD_BUILD__ = 87;
   var KEY = "zad-apk-state-v1";
   var DEFAULT_SETTINGS = {
     theme: "dark", language: "ar", fontSize: 26, uiFontScale: 1,
@@ -33,8 +39,29 @@
       plays: {}, posts: [], comments: [], support: [], reports: [],
       nextId: 1, lastTimings: null };
   }
+  var storageWarned = false;
   function save(s) {
-    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) {}
+    try { localStorage.setItem(KEY, JSON.stringify(s)); }
+    catch (e) {
+      /* Manus review fix: never lose progress silently. If the
+         device storage is full, tell the user once, clearly. */
+      if (storageWarned) return;
+      storageWarned = true;
+      try {
+        var bar = document.createElement("div");
+        bar.setAttribute("role", "alert");
+        bar.dir = "rtl";
+        bar.style.cssText = "position:fixed;inset-inline:12px;bottom:96px;z-index:99999;background:#7D5638;color:#F0E5D5;border:1px solid #5A4430;border-radius:16px;padding:12px 14px;font-family:sans-serif;font-size:14px;line-height:1.7;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.45)";
+        bar.textContent = "تعذر حفظ تقدمك: مساحة تخزين الهاتف ممتلئة. حرّر بعض المساحة ثم أعد المحاولة حتى لا يضيع تقدمك.";
+        var close = document.createElement("button");
+        close.textContent = "✕";
+        close.setAttribute("aria-label", "إغلاق تنبيه امتلاء التخزين");
+        close.style.cssText = "margin-inline-start:10px;background:transparent;border:0;color:#F0E5D5;font-size:16px;cursor:pointer";
+        close.onclick = function () { bar.remove(); };
+        bar.appendChild(close);
+        (document.body || document.documentElement).appendChild(bar);
+      } catch (e2) {}
+    }
   }
   function settingsOf(s) {
     var out = {}, k;
@@ -53,7 +80,14 @@
         city: st.cityName, date: "", timings: s.lastTimings,
         alerts: st.notify || {}, notify: true,
         adhan: st.muezzin || "",
-        adhanUrl: ADHAN_ASSETS[st.muezzin] || ""
+        adhanUrl: ADHAN_ASSETS[st.muezzin] || "",
+        /* Adhkar + khatma as a phone notification even while the
+           app is closed (native alarms): morning after Fajr,
+           evening after Asr, khatma at the chosen time. */
+        reminders: st.reminders || { morning: true, evening: true },
+        khatmaEnabled: st.khatmaReminderEnabled !== false,
+        khatmaTime: st.khatmaReminderTime || "20:00",
+        khatmaLastCompleted: st.khatmaLastCompletedDate || ""
       }));
     } catch (e) {}
   }
@@ -70,30 +104,290 @@
       saved: !!p.saved, commentCount: comments.length,
       saveCount: p.saved ? 1 : 0 };
   }
-  /* The public web copy uses a service worker for its cache. Inside
-     the APK every file is already bundled and served locally, so no
-     worker is registered for the synthetic zad.local origin. The
-     bundle only checks `"serviceWorker" in navigator` before calling
-     addEventListener/removeEventListener/register, so exposing the
-     property as undefined (the old bug) crashed the app on open.
-     Expose a harmless no-op container instead: registration resolves
-     undefined and listeners simply never fire. */
-  try {
-    var swStub = {
-      controller: null,
-      ready: Promise.resolve(undefined),
-      register: function () { return Promise.resolve(undefined); },
-      getRegistration: function () { return Promise.resolve(undefined); },
-      getRegistrations: function () { return Promise.resolve([]); },
-      addEventListener: function () {},
-      removeEventListener: function () {},
-      startMessages: function () {}
-    };
-    Object.defineProperty(window.navigator, "serviceWorker", {
-      configurable: true, get: function () { return swStub; }
+  /* Native playback engine (2.13): leaving the app cut the reading
+     because the sound lived in the WebView. Inside the APK every
+     Audio the bundle creates is this stand-in backed by the native
+     MediaPlayer service (own :audio process, Spotify-style top
+     player), so recitation continues after exiting/locking until
+     ❌ إنهاء. Only the element that pressed play talks to native;
+     preloaded ayah elements stay inert. Offline blob: audio (a
+     downloaded surah) cannot cross to native, so it falls back to
+     a real element — honest limit: that one can still be cut by
+     exiting, streamed recitation cannot. */
+  var nativeActiveAudio = null;
+  function ZadAudio(src) {
+    this._src = src || "";
+    this._paused = true;
+    this._ended = false;
+    this._currentTime = 0;
+    this._duration = NaN;
+    this._rate = 1;
+    this._muted = false;
+    this._volume = 1;
+    this.preload = "";
+    this.loop = false;
+    this.readyState = 0;
+    this.error = null;
+    this._listeners = {};
+    this._real = null;
+    this._playResolve = null;
+    this._playReject = null;
+    this._lastPos = 0;
+    this._lastPosAt = 0;
+    var self = this;
+    ["play", "pause", "ended", "timeupdate", "loadedmetadata",
+     "durationchange", "error", "seeked", "playing", "waiting",
+     "canplay", "loadstart"].forEach(function (ev) {
+      self["on" + ev] = null;
     });
+  }
+  ZadAudio.prototype.addEventListener = function (type, fn) {
+    (this._listeners[type] = this._listeners[type] || []).push(fn);
+  };
+  ZadAudio.prototype.removeEventListener = function (type, fn) {
+    var list = this._listeners[type] || [];
+    this._listeners[type] = list.filter(function (f) { return f !== fn; });
+  };
+  ZadAudio.prototype._emit = function (type) {
+    var ev = { type: type, target: this, currentTarget: this };
+    var list = (this._listeners[type] || []).slice();
+    for (var i = 0; i < list.length; i++) {
+      try { list[i].call(this, ev); } catch (e) {}
+    }
+    var handler = this["on" + type];
+    if (typeof handler === "function") {
+      try { handler.call(this, ev); } catch (e) {}
+    }
+    if (type === "play" || type === "pause" || type === "ended") {
+      try { document.dispatchEvent(new Event(type)); } catch (e) {}
+    }
+  };
+  ZadAudio.prototype._isBlob = function () {
+    return /^blob:|^data:/.test(this._src || "");
+  };
+  ZadAudio.prototype._realEl = function () {
+    if (!this._real) {
+      var RealAudio = window.__zadRealAudio;
+      this._real = new RealAudio();
+      var self = this;
+      ["play", "pause", "ended", "timeupdate", "loadedmetadata",
+       "durationchange", "error", "seeked", "playing"].forEach(function (ev) {
+        self._real.addEventListener(ev, function () {
+          if (ev === "ended") { self._ended = true; self._paused = true; }
+          if (ev === "play") { self._paused = false; self._ended = false; }
+          if (ev === "pause") self._paused = true;
+          self._emit(ev);
+        });
+      });
+    }
+    return this._real;
+  };
+  Object.defineProperty(ZadAudio.prototype, "src", {
+    get: function () { return this._src; },
+    set: function (v) {
+      this._src = v || "";
+      this._ended = false;
+      this.readyState = 0;
+      if (this._real) this._real.src = this._src;
+    }
+  });
+  Object.defineProperty(ZadAudio.prototype, "currentSrc", {
+    get: function () { return this._src; }
+  });
+  Object.defineProperty(ZadAudio.prototype, "paused", {
+    get: function () {
+      return this._real && this._isBlob() ? this._real.paused : this._paused;
+    }
+  });
+  Object.defineProperty(ZadAudio.prototype, "ended", {
+    get: function () { return this._ended; }
+  });
+  Object.defineProperty(ZadAudio.prototype, "duration", {
+    get: function () {
+      return this._real && this._isBlob() ? this._real.duration : this._duration;
+    }
+  });
+  Object.defineProperty(ZadAudio.prototype, "currentTime", {
+    get: function () {
+      if (this._real && this._isBlob()) return this._real.currentTime;
+      if (this === nativeActiveAudio && !this._paused && this._lastPosAt) {
+        var t = this._lastPos
+          + (Date.now() - this._lastPosAt) / 1000 * this._rate;
+        if (isFinite(this._duration)) t = Math.min(t, this._duration);
+        return t;
+      }
+      return this._currentTime;
+    },
+    set: function (v) {
+      this._currentTime = Number(v) || 0;
+      this._lastPos = this._currentTime;
+      this._lastPosAt = Date.now();
+      if (this._ended && this._currentTime < (this._duration || Infinity)) {
+        this._ended = false;
+      }
+      if (this._real && this._isBlob()) {
+        try { this._real.currentTime = this._currentTime; } catch (e) {}
+      } else if (this === nativeActiveAudio && window.ZadNative) {
+        try { window.ZadNative.nativeSeek(this._currentTime); } catch (e) {}
+      }
+    }
+  });
+  Object.defineProperty(ZadAudio.prototype, "playbackRate", {
+    get: function () { return this._rate; },
+    set: function (v) {
+      this._rate = Number(v) || 1;
+      if (this._real) this._real.playbackRate = this._rate;
+      if (this === nativeActiveAudio && window.ZadNative) {
+        try { window.ZadNative.nativeSetRate(this._rate); } catch (e) {}
+      }
+    }
+  });
+  Object.defineProperty(ZadAudio.prototype, "muted", {
+    get: function () { return this._muted; },
+    set: function (v) {
+      this._muted = !!v;
+      if (this._real) this._real.muted = this._muted;
+      if (this === nativeActiveAudio && window.ZadNative) {
+        try { window.ZadNative.nativeSetMuted(this._muted); } catch (e) {}
+      }
+    }
+  });
+  Object.defineProperty(ZadAudio.prototype, "volume", {
+    get: function () { return this._volume; },
+    set: function (v) {
+      this._volume = Number(v);
+      if (this._real) this._real.volume = this._volume;
+    }
+  });
+  ZadAudio.prototype.removeAttribute = function (name) {
+    if (name === "src") {
+      this._src = "";
+      if (this._real) this._real.removeAttribute("src");
+    }
+  };
+  ZadAudio.prototype.load = function () {
+    this._ended = false;
+    if (this._isBlob()) {
+      var r = this._realEl();
+      if (r.src !== this._src) r.src = this._src;
+      r.load();
+      return;
+    }
+    if (this === nativeActiveAudio && this._src && window.ZadNative) {
+      try {
+        window.ZadNative.nativeLoad(this._src, this._currentTime || 0,
+          this._rate, this._muted);
+      } catch (e) {}
+    }
+  };
+  ZadAudio.prototype.play = function () {
+    var self = this;
+    if (!this._src) return Promise.resolve();
+    if (this._isBlob()) {
+      var r = this._realEl();
+      if (r.src !== this._src) r.src = this._src;
+      r.muted = this._muted;
+      r.playbackRate = this._rate;
+      nativeActiveAudio = this;
+      return r.play();
+    }
+    /* Muted unlock trick (adhan warm-up): no native sound needed,
+       and no top-player notification flash for silence. */
+    if (this._muted) {
+      this._paused = false;
+      this._emit("play");
+      return Promise.resolve();
+    }
+    nativeActiveAudio = this;
+    this._paused = false;
+    this._ended = false;
+    this._lastPos = this._currentTime || 0;
+    this._lastPosAt = Date.now();
+    var promise = new Promise(function (resolve, reject) {
+      self._playResolve = resolve;
+      self._playReject = reject;
+      setTimeout(function () {
+        if (self._playResolve === resolve) {
+          self._playResolve = null; self._playReject = null; resolve();
+        }
+      }, 8000);
+    });
+    try {
+      window.ZadNative.nativePlay(this._src, this._currentTime || 0,
+        this._rate, this._muted);
+    } catch (e) {
+      this._paused = true;
+      if (this._playReject) this._playReject(e);
+    }
+    this._emit("play");
+    return promise;
+  };
+  ZadAudio.prototype.pause = function () {
+    if (this._real && this._isBlob()) { this._real.pause(); return; }
+    var wasPlaying = !this._paused;
+    this._currentTime = this.currentTime;
+    this._paused = true;
+    if (this === nativeActiveAudio && window.ZadNative && !this._muted) {
+      try { window.ZadNative.nativePause(); } catch (e) {}
+    }
+    if (wasPlaying) this._emit("pause");
+  };
+  window.__zadNativeAudio = function (event, pos, dur) {
+    var a = nativeActiveAudio;
+    if (!a || a._isBlob()) return;
+    if (isFinite(dur) && dur > 0) a._duration = dur;
+    if (isFinite(pos)) {
+      a._currentTime = pos;
+      a._lastPos = pos;
+      a._lastPosAt = Date.now();
+    }
+    if (event === "loadedmetadata" || event === "durationchange") {
+      a.readyState = 4;
+      a._emit(event);
+      return;
+    }
+    if (event === "playing" || event === "play") {
+      a._paused = false;
+      a._ended = false;
+      if (a._playResolve) {
+        var resolve = a._playResolve;
+        a._playResolve = null; a._playReject = null; resolve();
+      }
+      a._emit(event);
+      return;
+    }
+    if (event === "pause") {
+      var was = !a._paused;
+      a._paused = true;
+      if (was) a._emit("pause");
+      return;
+    }
+    if (event === "ended") {
+      a._paused = true;
+      a._ended = true;
+      a._emit("ended");
+      return;
+    }
+    if (event === "error") {
+      a._paused = true;
+      a.error = { code: 4 };
+      if (a._playReject) {
+        var reject = a._playReject;
+        a._playResolve = null; a._playReject = null;
+        reject(new Error("native audio error"));
+      }
+      a._emit("error");
+      return;
+    }
+    a._emit(event);
+  };
+  window.__zadActiveAudio = function () { return nativeActiveAudio; };
+  try {
+    if (window.ZadNative && window.ZadNative.nativePlay) {
+      window.__zadRealAudio = window.Audio;
+      window.Audio = ZadAudio;
+    }
   } catch (e) {}
-
   /* Spotify-style phone player bridge (APK only): the web bundle
      already registers Media Session metadata/handlers for the
      browser player. Capture them here so the native foreground
@@ -153,6 +447,7 @@
     }
   } catch (e) {}
   function currentAudio() {
+    if (nativeActiveAudio) return nativeActiveAudio;
     var els = document.querySelectorAll("audio,video"), i, last = null;
     for (i = 0; i < els.length; i++) {
       if (!els[i].paused && !els[i].ended) return els[i];
@@ -257,7 +552,7 @@
        failed to start and the loading text would hang forever. */
     if (r && !r.querySelector(".hatch-space-root")) {
       r.innerHTML = '<div dir="rtl" style="font-family:sans-serif;background:#1E1710;color:#F0E5D5;min-height:100vh;padding:32px 20px;text-align:center">'
-        + '<h2>زاد 2.11</h2><p>تعذر فتح التطبيق. اضغط إعادة المحاولة.</p>'
+        + '<h2>زاد 2.13</h2><p>تعذر فتح التطبيق. اضغط إعادة المحاولة.</p>'
         + '<p style="opacity:.7;font-size:12px;direction:ltr">' + __zadErr.replace(/[<>&]/g, "") + '</p>'
         + '<button onclick="location.reload()" style="background:#7D5638;color:#F0E5D5;border:0;border-radius:12px;padding:12px 28px;font-size:16px">إعادة المحاولة</button></div>';
     }
@@ -323,7 +618,7 @@
         if (h) h.done = !!args.done;
         else s.habits.push({ date: args.date, habitKey: args.habitKey,
           done: !!args.done });
-        save(s); return { ok: true };
+        save(s); scheduleNative(s); return { ok: true };
       }
       case "deleteMyData":
         try { localStorage.removeItem(KEY); } catch (e) {}
