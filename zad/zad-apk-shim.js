@@ -1,4 +1,4 @@
-/* ZAD APK 2.13 (build 87) local layer: the internal v113 bundle expects Space
+/* ZAD APK 2.16 (build 90) local layer: the internal v113 bundle expects Space
    server actions at ./actions. Inside the APK there is no server, so
    this shim answers those actions from on-device storage, keeps the
    external Quran/prayer/audio APIs direct, and bridges prayer times
@@ -10,7 +10,7 @@
      file is bundled and served locally, so no worker is needed
      and navigator.serviceWorker is never touched here. */
   window.__ZAD_APK__ = true;
-  window.__ZAD_BUILD__ = 87;
+  window.__ZAD_BUILD__ = 90;
   var KEY = "zad-apk-state-v1";
   var DEFAULT_SETTINGS = {
     theme: "dark", language: "ar", fontSize: 26, uiFontScale: 1,
@@ -87,7 +87,8 @@
         reminders: st.reminders || { morning: true, evening: true },
         khatmaEnabled: st.khatmaReminderEnabled !== false,
         khatmaTime: st.khatmaReminderTime || "20:00",
-        khatmaLastCompleted: st.khatmaLastCompletedDate || ""
+        khatmaLastCompleted: st.khatmaLastCompletedDate || "",
+        kindMessageEnabled: st.kindMessageEnabled !== false
       }));
     } catch (e) {}
   }
@@ -104,7 +105,7 @@
       saved: !!p.saved, commentCount: comments.length,
       saveCount: p.saved ? 1 : 0 };
   }
-  /* Native playback engine (2.13): leaving the app cut the reading
+  /* Native playback engine (2.14): leaving the app cut the reading
      because the sound lived in the WebView. Inside the APK every
      Audio the bundle creates is this stand-in backed by the native
      MediaPlayer service (own :audio process, Spotify-style top
@@ -115,6 +116,32 @@
      a real element — honest limit: that one can still be cut by
      exiting, streamed recitation cannot. */
   var nativeActiveAudio = null;
+  var nativePreloadForSrc = "";
+  var nativePreloadSrc = "";
+  /* Continuous recitation queue (2.15): Mourad reported «زاد ميقرى
+     غير سورة وحدة وكيطفى». The queue lived only in the WebView, so
+     leaving/locking (or the page being frozen) ended it at the
+     surah boundary. Now, when a reciter surah file starts, the
+     shim tells the native service the queue (base + surah number)
+     and the service itself advances surah after surah — inside the
+     app, outside it and with the screen locked — until ❌ إنهاء,
+     stopping cleanly after An-Nas (114), never wrapping to 1.
+     Only exact reciter-base files queue; lessons/adhan never do. */
+  var nativeAdvanced = null;
+  function queueFor(src) {
+    var bases = (VOICES && VOICES.reciterBases) || [];
+    for (var i = 0; i < bases.length; i++) {
+      var base = bases[i].base;
+      if (src && src.indexOf(base) === 0) {
+        var m = /^(\d{3})\.mp3$/.exec(src.slice(base.length));
+        if (m) {
+          var n = parseInt(m[1], 10);
+          if (n >= 1 && n <= 114) return { base: base, surah: n };
+        }
+      }
+    }
+    return null;
+  }
   function ZadAudio(src) {
     this._src = src || "";
     this._paused = true;
@@ -129,6 +156,13 @@
     this.readyState = 0;
     this.error = null;
     this._listeners = {};
+    this._bufferedEnd = 0;
+    /* The bundle's background keeper treats this like a real
+       element (isConnected/setAttribute/style/appendChild): report
+       connected so it never tries to append a non-node and throws. */
+    this.isConnected = true;
+    this.style = {};
+    this.tabIndex = -1;
     this._real = null;
     this._playResolve = null;
     this._playReject = null;
@@ -144,6 +178,16 @@
   ZadAudio.prototype.addEventListener = function (type, fn) {
     (this._listeners[type] = this._listeners[type] || []).push(fn);
   };
+  ZadAudio.prototype.setAttribute = function () {};
+  ZadAudio.prototype.getAttribute = function () { return null; };
+  Object.defineProperty(ZadAudio.prototype, "buffered", {
+    get: function () {
+      var end = this._bufferedEnd || 0;
+      return { length: end > 0 ? 1 : 0,
+        start: function () { return 0; },
+        end: function () { return end; } };
+    }
+  });
   ZadAudio.prototype.removeEventListener = function (type, fn) {
     var list = this._listeners[type] || [];
     this._listeners[type] = list.filter(function (f) { return f !== fn; });
@@ -185,6 +229,17 @@
   Object.defineProperty(ZadAudio.prototype, "src", {
     get: function () { return this._src; },
     set: function (v) {
+      if ((v || "") !== this._src) {
+        /* Real-element semantics: a new source starts at 0. Without
+           this, the same-element hand-over started the next surah
+           at the previous surah's end position and it stopped. */
+        this._currentTime = 0;
+        this._lastPos = 0;
+        this._lastPosAt = 0;
+        this._duration = NaN;
+        this._bufferedEnd = 0;
+        this.error = null;
+      }
       this._src = v || "";
       this._ended = false;
       this.readyState = 0;
@@ -278,6 +333,20 @@
         window.ZadNative.nativeLoad(this._src, this._currentTime || 0,
           this._rate, this._muted);
       } catch (e) {}
+    } else if (this._src && window.ZadNative
+        && window.ZadNative.nativePreload) {
+      /* Actual native preload of the next ayah/surah. The app
+         prepares several ayahs ahead; only the first prepared
+         file after the active one is the true next, so preload
+         that one and ignore the rest — preloading everything
+         would steal bandwidth from the words playing now. */
+      var activeSrc = nativeActiveAudio ? nativeActiveAudio._src : "";
+      if (this._src !== activeSrc
+          && nativePreloadForSrc !== activeSrc) {
+        nativePreloadForSrc = activeSrc;
+        nativePreloadSrc = this._src;
+        try { window.ZadNative.nativePreload(this._src); } catch (e) {}
+      }
     }
   };
   ZadAudio.prototype.play = function () {
@@ -299,7 +368,26 @@
       return Promise.resolve();
     }
     nativeActiveAudio = this;
+    if (nativePreloadSrc === this._src) {
+      nativePreloadForSrc = "";
+      nativePreloadSrc = "";
+    }
     this._paused = false;
+    this.error = null;
+    /* The native queue already advanced into this surah while the
+       page was frozen: adopt it at its real position instead of
+       restarting it from 0. */
+    var adoptAdvanced = !!(nativeAdvanced
+      && nativeAdvanced.url === this._src);
+    if (adoptAdvanced) {
+      this._currentTime = nativeAdvanced.pos
+        + (Date.now() - nativeAdvanced.at) / 1000;
+      nativeAdvanced = null;
+    } else if (this._ended
+        || (isFinite(this._duration) && this._duration > 0
+            && this._currentTime >= this._duration)) {
+      this._currentTime = 0;
+    }
     this._ended = false;
     this._lastPos = this._currentTime || 0;
     this._lastPosAt = Date.now();
@@ -313,8 +401,18 @@
       }, 8000);
     });
     try {
-      window.ZadNative.nativePlay(this._src, this._currentTime || 0,
-        this._rate, this._muted);
+      if (adoptAdvanced && window.ZadNative.nativeResume) {
+        window.ZadNative.nativeResume();
+      } else {
+        var q = queueFor(this._src);
+        if (q && window.ZadNative.nativeQueue) {
+          window.ZadNative.nativeQueue(q.base, q.surah);
+        } else if (window.ZadNative.nativeQueue) {
+          window.ZadNative.nativeQueue("", 0);
+        }
+        window.ZadNative.nativePlay(this._src, this._currentTime || 0,
+          this._rate, this._muted);
+      }
     } catch (e) {
       this._paused = true;
       if (this._playReject) this._playReject(e);
@@ -327,15 +425,47 @@
     var wasPlaying = !this._paused;
     this._currentTime = this.currentTime;
     this._paused = true;
-    if (this === nativeActiveAudio && window.ZadNative && !this._muted) {
+    if (this === nativeActiveAudio && window.ZadNative && !this._muted
+        && !(nativeAdvanced && nativeAdvanced.url === this._src)) {
       try { window.ZadNative.nativePause(); } catch (e) {}
     }
     if (wasPlaying) this._emit("pause");
   };
-  window.__zadNativeAudio = function (event, pos, dur) {
+  window.__zadNativeAudio = function (event, pos, dur, url, title) {
     var a = nativeActiveAudio;
+    if (event === "advanced" && url) {
+      /* Native queue crossed into the next surah by itself. Tell
+         the page exactly like a normal end-of-surah so its queue,
+         mini player and title follow; play() then adopts the
+         already-playing file instead of restarting it. If the page
+         does not take over (frozen/unmounted), keep this element
+         as the active one so events and the top player stay true,
+         and the native queue keeps advancing regardless. */
+      nativeAdvanced = { url: url, pos: isFinite(pos) ? pos : 0,
+        at: Date.now() };
+      if (mediaMeta && title) mediaMeta.title = title;
+      mediaActive = true;
+      if (a && !a._isBlob()) {
+        a._src = url;
+        a._duration = isFinite(dur) && dur > 0 ? dur : NaN;
+        a._currentTime = nativeAdvanced.pos;
+        a._lastPos = nativeAdvanced.pos;
+        a._lastPosAt = Date.now();
+        a._bufferedEnd = 0;
+        a._paused = true;
+        a._ended = true;
+        a._emit("ended");
+        if (nativeActiveAudio === a) { a._ended = false; a._paused = false; }
+      }
+      sendMediaState();
+      return;
+    }
     if (!a || a._isBlob()) return;
     if (isFinite(dur) && dur > 0) a._duration = dur;
+    if (isFinite(pos) && a._duration > 0) {
+      a._bufferedEnd = Math.max(a._bufferedEnd || 0,
+        Math.min(a._duration, pos + 20));
+    }
     if (isFinite(pos)) {
       a._currentTime = pos;
       a._lastPos = pos;
@@ -366,6 +496,17 @@
       a._paused = true;
       a._ended = true;
       a._emit("ended");
+      return;
+    }
+    if (event === "waiting" || event === "stalled") {
+      /* Buffering/reconnecting in the native service: freeze the
+         position, keep the player in its playing state, and let
+         it resume by itself from the same place. Never surface
+         this as a pause or an error to the app. */
+      a._paused = false;
+      a._lastPos = a._currentTime;
+      a._lastPosAt = 0;
+      a._emit("waiting");
       return;
     }
     if (event === "error") {
@@ -481,6 +622,11 @@
     try {
       if (action === "stop") {
         mediaActive = false;
+        nativeAdvanced = null;
+        try {
+          if (window.ZadNative && window.ZadNative.nativeStop)
+            window.ZadNative.nativeStop();
+        } catch (e) {}
         if (mediaHandlers.stop) mediaHandlers.stop({});
         else { var a0 = currentAudio(); if (a0) a0.pause(); }
         sendMediaState(); return;
@@ -552,7 +698,7 @@
        failed to start and the loading text would hang forever. */
     if (r && !r.querySelector(".hatch-space-root")) {
       r.innerHTML = '<div dir="rtl" style="font-family:sans-serif;background:#1E1710;color:#F0E5D5;min-height:100vh;padding:32px 20px;text-align:center">'
-        + '<h2>زاد 2.13</h2><p>تعذر فتح التطبيق. اضغط إعادة المحاولة.</p>'
+        + '<h2>زاد / ZAD</h2><p>الإصدار 2.16 · بناء 90</p><p>تعذر فتح التطبيق. اضغط إعادة المحاولة.</p>'
         + '<p style="opacity:.7;font-size:12px;direction:ltr">' + __zadErr.replace(/[<>&]/g, "") + '</p>'
         + '<button onclick="location.reload()" style="background:#7D5638;color:#F0E5D5;border:0;border-radius:12px;padding:12px 28px;font-size:16px">إعادة المحاولة</button></div>';
     }
